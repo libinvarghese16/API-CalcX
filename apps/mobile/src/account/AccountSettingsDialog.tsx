@@ -36,7 +36,7 @@ interface AccountSettingsDialogProps {
 }
 
 const dialogTitle: Record<AccountDialog, { eyebrow: string; title: string }> = {
-  "sign-in": { eyebrow: "Account access", title: "Sign in to API Calc Pro" },
+  "sign-in": { eyebrow: "Account access", title: "Sign in to ApicalCX" },
   units: { eyebrow: "Preferences", title: "Units and appearance" },
   "restore-purchase": { eyebrow: "Lifetime access", title: "Restore purchase" },
   privacy: { eyebrow: "Device data", title: "Privacy and security" },
@@ -62,7 +62,7 @@ export function AccountSettingsDialog({ dialog, theme, preferredUnitSystem, proj
               <div className="authenticated-avatar">
                 {authentication.user.photoUrl ? <img src={authentication.user.photoUrl} alt="" referrerPolicy="no-referrer" /> : authenticationUserInitials(authentication.user)}
               </div>
-              <span><small>Signed in with {authenticationProviderLabel(authentication.user.providerId)}</small><strong>{authentication.user.displayName || authentication.user.email || "API Calc Pro account"}</strong>{authentication.user.email ? <em>{authentication.user.email}</em> : null}</span>
+              <span><small>Signed in with {authenticationProviderLabel(authentication.user.providerId)}</small><strong>{authentication.user.displayName || authentication.user.email || "ApicalCX account"}</strong>{authentication.user.email ? <em>{authentication.user.email}</em> : null}</span>
               <BadgeCheck size={21} />
             </div>
             <p className="dialog-intro authenticated-intro">Your identity is connected. With full access, projects are saved on this device and online to this account.</p>

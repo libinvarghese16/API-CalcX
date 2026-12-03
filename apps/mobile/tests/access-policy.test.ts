@@ -53,6 +53,7 @@ test("the app applies the free tier, hides saving and keeps a sign-in choice", (
   assert.match(appSource, /projects=\{accessibleProjects\}/);
   assert.match(appSource, /const accessibleProjects = freeTier \? \[\] : projects;/);
   assert.match(appSource, /canSave=\{!freeTier\}/);
+  assert.match(appSource, /accountAccess\.status !== "checking" && accountAccess\.status !== "guest"/);
   assert.match(accessGateSource, /Continue with Google/);
   assert.match(accessGateSource, /Continue with Apple/);
   assert.match(accessGateSource, /<EmailPasswordForm/);

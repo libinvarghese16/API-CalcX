@@ -19,9 +19,9 @@ const manifest = readAppFile("android/app/src/main/AndroidManifest.xml");
 const gradleVariables = readAppFile("android/variables.gradle");
 const mainActivity = readAppFile("android/app/src/main/java/com/libinvarghese/apicalcpro/MainActivity.java");
 
-test("locks the isolated Capacitor wrapper to the API Calc Pro identity and production output", () => {
+test("locks the isolated Capacitor wrapper to the ApicalCX identity and production output", () => {
   assert.match(config, /appId: "com\.libinvarghese\.apicalcpro"/);
-  assert.match(config, /appName: "API Calc Pro"/);
+  assert.match(config, /appName: "ApicalCX"/);
   assert.match(config, /webDir: "dist"/);
   assert.equal(packageJson.dependencies["@capacitor/core"], "8.5.0");
   assert.equal(packageJson.dependencies["@capacitor/android"], "8.5.0");
@@ -37,8 +37,8 @@ test("syncs and verifies the exact production bundle before native use", () => {
   assert.match(packageJson.scripts["android:instrumented-test"] ?? "", /run-android-instrumented-test\.ps1/);
 });
 
-test("uses the approved API Calc Pro mark for native launcher and splash generation", () => {
-  const approvedMark = readFileSync(resolve(appDirectory, "public/brand/api-calc-mark.png"));
+test("uses the approved ApicalCX mark for native launcher and splash generation", () => {
+  const approvedMark = readFileSync(resolve(appDirectory, "public/brand/apicalcx-icon-1024.png"));
   const nativeBrandSource = readFileSync(resolve(appDirectory, "resources/logo.png"));
   const adaptiveIcon = readAppFile("android/app/src/main/res/mipmap-anydpi-v26/ic_launcher.xml");
 

@@ -47,7 +47,7 @@ test("opens mobile field guidance for every titled help button", () => {
 test("provides a real unit-converter interface and all requested account routes", () => {
   assert.match(converterDialog, /Converter quantity/);
   assert.match(converterDialog, /Swap source and destination units/);
-  for (const title of ["Sign in to API Calc Pro", "Units and appearance", "Restore purchase", "Privacy and security"]) {
+  for (const title of ["Sign in to ApicalCX", "Units and appearance", "Restore purchase", "Privacy and security"]) {
     assert.match(accountDialog, new RegExp(title));
   }
   assert.match(appSource, /Backup and restore/);

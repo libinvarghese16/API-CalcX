@@ -549,6 +549,6 @@ test("rejects malformed or unsupported backups without changing local records", 
   repository.createProject({ name: "Keep local" });
 
   assert.throws(() => repository.previewBackup("{broken"), /not valid JSON/);
-  assert.throws(() => repository.importBackup(JSON.stringify({ format: "another-app", backupVersion: 1 })), /not a supported API Calc Pro backup/);
+  assert.throws(() => repository.importBackup(JSON.stringify({ format: "another-app", backupVersion: 1 })), /not a supported ApicalCX backup/);
   assert.deepEqual(repository.listProjects().map((project) => project.name), ["Keep local"]);
 });

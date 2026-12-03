@@ -73,7 +73,7 @@ export function Api510ReportPreview({ model, onClose, onOpenCalculation, onAppro
         <div className="report-preview-scroll">
           <article className="report-document">
             <header className="report-document-header">
-              <div className="report-brand"><div><img src="/brand/api-calc-mark.png" alt="" /><span><strong>API Calc Pro</strong><small>Asset integrity calculation record</small></span></div><b>API 510</b></div>
+              <div className="report-brand"><div><img src="/brand/apicalcx-logo.svg" alt="ApicalCX" /><span><small>Asset integrity calculation record</small></span></div><b>API 510</b></div>
               <div className="report-title-block"><div><p>Pressure vessel calculation report</p><h1 id="api510-report-title">{model.title}</h1><span>{model.subtitle}</span></div><div className={`report-status-stamp ${model.resultOk ? "is-valid" : "is-error"} is-${model.workflowStatus}`}><small>{model.statusLabel}</small><strong>{model.workflowStatus.toUpperCase()}</strong><span>{model.reportNumber}</span></div></div>
               <div className="report-meta-strip"><span><small>Prepared by</small><strong>{model.preparedBy}</strong></span><span><small>Generated / updated</small><strong>{model.preparedAt}</strong></span><span><small>Document type</small><strong>Local working preview</strong></span></div>
             </header>

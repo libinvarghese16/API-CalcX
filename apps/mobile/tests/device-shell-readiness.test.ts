@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import { readFileSync } from "node:fs";
+import { existsSync, readFileSync } from "node:fs";
 import { dirname, resolve } from "node:path";
 import test from "node:test";
 import { fileURLToPath } from "node:url";
@@ -19,10 +19,17 @@ test("publishes local Android and iOS install metadata without remote services",
   assert.match(html, /rel="manifest" href="\/manifest\.webmanifest"/);
   assert.match(html, /apple-mobile-web-app-capable/);
   assert.match(html, /rel="apple-touch-icon"/);
-  assert.equal(manifest.name, "API Calc Pro");
+  assert.equal(manifest.name, "ApicalCX");
+  assert.equal(manifest.short_name, "ApicalCX");
+  assert.equal(manifest.theme_color, "#031e40");
   assert.equal(manifest.display, "standalone");
   assert.equal(manifest.start_url, "/");
-  assert.deepEqual(manifest.icons, [{ src: "/brand/api-calc-mark.png", sizes: "512x512", type: "image/png", purpose: "any" }]);
+  assert.deepEqual(manifest.icons.map((icon: { src: string; purpose: string }) => `${icon.src} ${icon.purpose}`), [
+    "/brand/icon-192.png any", "/brand/icon-512.png any", "/brand/icon-maskable-512.png maskable", "/brand/favicon.svg any",
+  ]);
+  for (const icon of manifest.icons as { src: string }[]) assert.ok(existsSync(resolve(appDirectory, `public${icon.src}`)), icon.src);
+  assert.match(html, /<title>ApicalCX/);
+  assert.match(html, /rel="icon" type="image\/svg\+xml" href="\/brand\/favicon\.svg"/);
 });
 
 test("registers an offline shell only in production builds", () => {

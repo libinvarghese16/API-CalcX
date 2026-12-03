@@ -252,7 +252,7 @@ const pageTitles: Record<NavigationPage, { eyebrow: string; title: string; descr
   },
   account: {
     eyebrow: "Account and access",
-    title: "Your API Calc Pro profile.",
+    title: "Your ApicalCX profile.",
     description: "Manage sign-in, preferences, backups, privacy, and lifetime access.",
   },
 };
@@ -296,7 +296,8 @@ function App() {
   const signedIn = Boolean(authentication.user);
   // Free tier: guests and signed-in accounts without paid access (Piping calculator only, no saving).
   const freeTier = accountAccess.tier === "free";
-  const freeTierSettled = !signedIn || accountAccess.status !== "checking";
+  // Until a signed-in account's first access check answers, do not move it off its page.
+  const freeTierSettled = !signedIn || (accountAccess.status !== "checking" && accountAccess.status !== "guest");
   const visibleNavItems = freeTier ? navItems.filter((item) => freeTierCanAccessPage(item.id, signedIn)) : navItems;
   const accessibleProjects = freeTier ? [] : projects;
   const cloudSyncEnabled = Boolean(accountUid) && !freeTier && !isNativeAuthentication;
@@ -570,10 +571,9 @@ function App() {
     <AccountSecurityGate key={authentication.user?.uid ?? "signed-out"} authentication={authentication} access={accountAccess}><div className="app-shell" onClickCapture={openFieldHelp}>
       <aside className={mobileMenu ? "side-nav mobile-open" : "side-nav"} aria-label="Primary navigation">
         <div className="brand-block">
-          <img src="/brand/api-calc-mark.png" alt="API Calc Pro" className="brand-mark" />
           <div>
-            <strong>API Calc Pro</strong>
-            <span>Mobile workspace</span>
+            <img src="/brand/apicalcx-logo-light.svg" alt="ApicalCX" className="brand-logo" />
+            <span>Inspection calculations</span>
           </div>
           <button className="icon-button nav-close" onClick={() => setMobileMenu(false)} aria-label="Close menu">
             <X size={20} />
@@ -616,8 +616,8 @@ function App() {
             <Menu size={21} />
           </button>
           <div className="topbar-identity">
-            <img src="/brand/api-calc-mark.png" alt="" />
-            <span>API Calc Pro</span>
+            <img src="/brand/apicalcx-logo.svg" alt="ApicalCX" className="brand-on-light" />
+            <img src="/brand/apicalcx-logo-light.svg" alt="ApicalCX" className="brand-on-dark" />
           </div>
           <div className="topbar-actions">
             {isGuestAccess ? <button className="sync-pill guest-sign-in-pill" onClick={() => setGuestAccess(false)} aria-label="Sign in for full access">

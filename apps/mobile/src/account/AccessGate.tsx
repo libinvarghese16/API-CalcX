@@ -21,8 +21,9 @@ export function AccessGate({ authentication, onContinueAsGuest }: AccessGateProp
     <div className="access-gate-backdrop">
       <section className="access-gate" role="dialog" aria-modal="true" aria-labelledby="access-gate-title">
         <div className="access-gate-brand">
-          <img src="/brand/api-calc-mark.png" alt="API Calc Pro" />
-          <span><strong>API Calc Pro</strong><small>Engineering calculation workspace</small></span>
+          <img src="/brand/apicalcx-logo.svg" alt="ApicalCX" className="brand-on-light" />
+          <img src="/brand/apicalcx-logo-light.svg" alt="ApicalCX" className="brand-on-dark" />
+          <span><small>Inspection engineering calculations · API 510 · 570 · 653</small></span>
         </div>
 
         <div className="access-gate-copy">

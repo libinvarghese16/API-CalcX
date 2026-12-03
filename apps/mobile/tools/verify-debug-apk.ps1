@@ -55,7 +55,7 @@ $expectedBadging = @(
     "versionName='1.0'",
     "sdkVersion:'24'",
     "targetSdkVersion:'36'",
-    "application-label:'API Calc Pro'"
+    "application-label:'ApicalCX'"
 )
 foreach ($expected in $expectedBadging) {
     if (-not $badging.Contains($expected)) {
@@ -119,10 +119,10 @@ finally {
     $archive.Dispose()
 }
 
-$brandSource = Join-Path $appDirectory "public\brand\api-calc-mark.png"
+$brandSource = Join-Path $appDirectory "public\brand\apicalcx-icon-1024.png"
 $nativeBrandSource = Join-Path $appDirectory "resources\logo.png"
 if ((Get-ApiCalcSha256 $brandSource) -ne (Get-ApiCalcSha256 $nativeBrandSource)) {
-    throw "The native branding source does not match the approved API Calc Pro mark."
+    throw "The native branding source does not match the approved ApicalCX mark."
 }
 
 $apkItem = Get-Item -LiteralPath $ApkPath

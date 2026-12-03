@@ -222,7 +222,7 @@ function parseBackup(raw: string): WorkspaceBackupEnvelopeV1 {
     throw new Error("The selected file is not valid JSON.");
   }
   if (value.format !== "api-calc-pro-workspace-backup" || value.backupVersion !== 1 || value.schemaVersion !== 1) {
-    throw new Error("This is not a supported API Calc Pro backup file.");
+    throw new Error("This is not a supported ApicalCX backup file.");
   }
   if (value.scope !== "workspace" && value.scope !== "project") throw new Error("The backup scope is invalid.");
   if (typeof value.exportedAt !== "string" || Number.isNaN(new Date(value.exportedAt).getTime())) throw new Error("The backup timestamp is invalid.");
