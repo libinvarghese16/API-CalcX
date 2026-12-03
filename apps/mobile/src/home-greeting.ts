@@ -11,13 +11,18 @@ export function dayPartFor(date: Date): DayPart {
   return "evening";
 }
 
-/** First name from the display name, else a tidy form of the email name, else null. */
+/** "LIBIN" / "libin" → "Libin": first letter capital, the rest small. */
+export function capitalizeName(value: string): string {
+  const lower = value.toLocaleLowerCase();
+  return lower.charAt(0).toLocaleUpperCase() + lower.slice(1);
+}
+
+/** First name from the display name, else from the email name, else null; always first-letter capital. */
 export function firstNameFor(user: { displayName: string | null; email: string | null } | null): string | null {
   const fromName = user?.displayName?.trim().split(/\s+/)[0];
-  if (fromName) return fromName;
+  if (fromName) return capitalizeName(fromName);
   const fromEmail = user?.email?.split("@")[0]?.split(/[._\-+0-9]+/).find(Boolean);
-  if (!fromEmail) return null;
-  return fromEmail.charAt(0).toUpperCase() + fromEmail.slice(1).toLowerCase();
+  return fromEmail ? capitalizeName(fromEmail) : null;
 }
 
 /** Browsers still report some zones under older city names. */

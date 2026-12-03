@@ -19,6 +19,10 @@ test("greets by the visitor's own time of day", () => {
 
 test("uses the signed-in person's first name, or none", () => {
   assert.equal(firstNameFor({ displayName: "Priya Nair", email: "p@example.com" }), "Priya");
+  assert.equal(firstNameFor({ displayName: "LIBIN VARGHESE", email: null }), "Libin");
+  assert.equal(firstNameFor({ displayName: "libin", email: null }), "Libin");
+  assert.equal(firstNameFor({ displayName: "lIBIN", email: null }), "Libin");
+  assert.equal(firstNameFor({ displayName: null, email: "LIBINVARGHESE16@gmail.com" }), "Libinvarghese");
   assert.equal(firstNameFor({ displayName: null, email: "john.smith42@example.com" }), "John");
   assert.equal(firstNameFor({ displayName: "  ", email: null }), null);
   assert.equal(firstNameFor(null), null);
