@@ -15,6 +15,10 @@ export interface AuthenticationSession {
   sendPasswordReset: (email: string) => Promise<boolean>;
   resendVerification: () => Promise<boolean>;
   refreshUser: () => Promise<void>;
+  /** Saves a new display name; returns an error message, or null on success. */
+  updateDisplayName: (name: string) => Promise<string | null>;
+  /** Deletes this account online and on this device; returns an error message, or null on success. */
+  deleteAccount: () => Promise<string | null>;
   signOut: () => Promise<void>;
   clearError: () => void;
 }
@@ -123,6 +127,42 @@ export function useAuthenticationSession(): AuthenticationSession {
     } catch { /* keep the current session details */ }
   }, []);
 
+  const updateDisplayName = useCallback(async (value: string): Promise<string | null> => {
+    const { normalizeDisplayName } = await import("./profile.ts");
+    const name = normalizeDisplayName(value);
+    if (!name) return "Use a name of 1 to 80 characters.";
+    try {
+      const { updateAuthenticatedDisplayName } = await import("./auth-service.ts");
+      const updated = await updateAuthenticatedDisplayName(name);
+      if (updated) setUser(updated);
+      return null;
+    } catch (nameError: unknown) {
+      return describeAuthenticationError(nameError);
+    }
+  }, []);
+
+  const deleteAccount = useCallback(async (): Promise<string | null> => {
+    const uid = user?.uid;
+    if (!uid) return "Sign in first.";
+    setBusyProvider("sign-out");
+    try {
+      const { adminRequest } = await import("./admin-api.ts");
+      await adminRequest("delete-self", { confirm: "DELETE" });
+      const { clearAccountLocalData } = await import("../local-data/account-storage.ts");
+      clearAccountLocalData(window.localStorage, uid);
+      try {
+        const { signOutAuthenticatedUser } = await import("./auth-service.ts");
+        await signOutAuthenticatedUser();
+      } catch { /* the account no longer exists; the local session is cleared below */ }
+      setUser(null);
+      return null;
+    } catch (deleteError: unknown) {
+      return deleteError instanceof Error ? deleteError.message : "The account could not be deleted.";
+    } finally {
+      setBusyProvider(null);
+    }
+  }, [user?.uid]);
+
   const signOut = useCallback(async () => {
     setBusyProvider("sign-out");
     setError(null);
@@ -151,6 +191,8 @@ export function useAuthenticationSession(): AuthenticationSession {
     sendPasswordReset,
     resendVerification,
     refreshUser,
+    updateDisplayName,
+    deleteAccount,
     signOut,
     clearError: () => setError(null),
   };

@@ -111,6 +111,15 @@ export async function reloadAuthenticatedUser(): Promise<AuthenticationUser | nu
   return toAuthenticationUser(result.user);
 }
 
+export async function updateAuthenticatedDisplayName(name: string): Promise<AuthenticationUser | null> {
+  assertAuthenticationConfigured();
+  initializeFirebaseWebApplication();
+  await FirebaseAuthentication.updateProfile({ displayName: name });
+  await FirebaseAuthentication.reload();
+  const result = await FirebaseAuthentication.getCurrentUser();
+  return toAuthenticationUser(result.user);
+}
+
 export async function signOutAuthenticatedUser(): Promise<void> {
   assertAuthenticationConfigured();
   initializeFirebaseWebApplication();

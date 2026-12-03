@@ -30,6 +30,18 @@ export function createAccountStorage(base: StoragePort, scope: string, onWorkspa
  * first account that signs in on this device. Projects already in that account win on id clashes.
  * Returns the number of projects moved.
  */
+/** Removes everything this device stored for one account (used after the account is deleted). */
+export function clearAccountLocalData(storage: Pick<Storage, "length" | "key" | "removeItem">, uid: string): number {
+  const suffix = `::account::${uid}`;
+  const keys: string[] = [];
+  for (let index = 0; index < storage.length; index += 1) {
+    const key = storage.key(index);
+    if (key?.endsWith(suffix)) keys.push(key);
+  }
+  keys.forEach((key) => storage.removeItem(key));
+  return keys.length;
+}
+
 export function migrateLegacyWorkspace(base: StoragePort, uid: string): number {
   const legacyRaw = base.getItem(WORKSPACE_STORAGE_KEY);
   if (!legacyRaw || base.getItem(LEGACY_WORKSPACE_MIGRATION_KEY)) return 0;

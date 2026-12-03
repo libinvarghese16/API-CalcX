@@ -1145,3 +1145,16 @@ input[type="number"]::-webkit-inner-spin-button, input[type="number"]::-webkit-o
 :root[data-theme="dark"] .brand-on-light { display: none !important; }
 :root:not([data-theme="dark"]) .brand-on-dark { display: none !important; }
 .topbar-identity img { height: 26px; width: auto; }
+
+/* Profile name and account deletion */
+.account-profile-settings { display: grid; gap: 16px; margin-top: 16px; }
+.profile-name-form { display: grid; gap: 10px; }
+.profile-name-form .secondary-button { justify-self: start; }
+.account-delete-zone { padding-top: 14px; border-top: 1px solid var(--line); }
+.account-delete-zone form { display: grid; gap: 10px; padding: 14px; border: 1px solid color-mix(in srgb,#bd4d4d 35%,var(--line)); border-radius: 14px; background: color-mix(in srgb,#bd4d4d 4%,var(--surface)); }
+.account-delete-zone h3 { margin: 0; color: #a83f3f; font-size: 14px; }
+.account-delete-zone p, .account-delete-note, .admin-delete-warning { margin: 0; color: var(--text-soft); font-size: 11px; line-height: 1.55; }
+.admin-delete-warning { color: #a83f3f; }
+.account-delete-actions { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 8px; }
+.admin-name-form { display: grid; gap: 10px; margin-top: 12px; }
+.danger-button:disabled { opacity: .55; cursor: not-allowed; }

@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { createAdminService, hashPin, verifyPin, SESSION_MS, OWNER_EMAIL, ONLINE_WINDOW_MS, tokenHash } from '../admin-security.mjs';
+import { createAdminService, hashPin, verifyPin, normalizeDisplayName, SESSION_MS, OWNER_EMAIL, ONLINE_WINDOW_MS, tokenHash } from '../admin-security.mjs';
 
 const owner = { uid: 'owner-uid', email: OWNER_EMAIL, emailVerified: true, disabled: false };
 function fixture() {
@@ -17,12 +17,14 @@ function fixture() {
     async updateUser(uid, change) { calls.push(['update', uid, change]); Object.assign(accounts.get(uid), change); },
     async setCustomUserClaims(uid, claims) { calls.push(['claims', uid, claims]); accounts.get(uid).customClaims = claims; },
     async revokeRefreshTokens(uid) { calls.push(['revoke', uid]); },
+    async deleteUser(uid) { calls.push(['delete', uid]); accounts.delete(uid); },
   };
-  const execute = createAdminService({ auth, db, ownerUid: owner.uid, now: () => time });
+  const deleted = [];
+  const execute = createAdminService({ auth, db, ownerUid: owner.uid, now: () => time, deleteUserData: async uid => { deleted.push(uid); } });
   const request = (action, body = {}, sessionToken) => execute({ action, body, sessionToken, idToken: 'valid' });
   const setup = () => request('setup', { pin: '8246' });
   const unlock = (purpose = 'management') => request('unlock', { pin: '8246', purpose });
-  return { request, setup, unlock, records, accounts, calls, setUser: uid => { current = uid; }, advance: ms => { time += ms; }, expireLogin: () => { authTime -= 301; }, revoke: () => { revoked = true; } };
+  return { request, setup, unlock, records, accounts, calls, deleted, setUser: uid => { current = uid; }, advance: ms => { time += ms; }, expireLogin: () => { authTime -= 301; }, revoke: () => { revoked = true; } };
 }
 test('PIN hashing is salted and verifies without storing the PIN', async () => {
   const a = await hashPin('8246'); const b = await hashPin('8246');
@@ -125,4 +127,38 @@ test('access checks record presence; the owner list shows who is online', async 
   assert.equal((await f.request('users', {}, fresh)).users.find(u => u.uid === 'customer').online, false);
   f.setUser('customer'); await f.request('access'); f.accounts.get('customer').disabled = true; f.setUser('owner-uid');
   assert.equal((await f.request('users', {}, fresh)).users.find(u => u.uid === 'customer').online, false);
+});
+test('display names are cleaned and limited', () => {
+  assert.equal(normalizeDisplayName('  Test\u0007   Inspector  '), 'Test Inspector');
+  for (const bad of ['', '   ', 'x'.repeat(81), 42, null]) assert.throws(() => normalizeDisplayName(bad), /name/);
+});
+test('owner can rename any account, including the owner, with a PIN session', async () => {
+  const f = fixture(); await f.setup();
+  await assert.rejects(f.request('update-name', { uid: 'customer', name: 'New' }), /Enter your PIN/);
+  const { token } = await f.unlock();
+  assert.deepEqual(await f.request('update-name', { uid: 'customer', name: '  Site   Inspector ' }, token), { ok: true, name: 'Site Inspector' });
+  assert.equal(f.accounts.get('customer').displayName, 'Site Inspector');
+  await f.request('update-name', { uid: owner.uid, name: 'Libin V' }, token);
+  assert.equal(f.accounts.get(owner.uid).displayName, 'Libin V');
+  await assert.rejects(f.request('update-name', { uid: 'customer', name: '' }, token), /1 to 80/);
+  f.setUser('customer'); await assert.rejects(f.request('update-name', { uid: 'customer', name: 'Me' }), /restricted to the verified owner/);
+});
+test('owner can delete another account and its online projects, never the owner account', async () => {
+  const f = fixture(); await f.setup(); const { token } = await f.unlock();
+  await assert.rejects(f.request('delete-account', { uid: owner.uid }, token), /another account/);
+  await f.request('delete-account', { uid: 'customer' }, token);
+  assert.deepEqual(f.deleted, ['customer']);
+  assert.equal(f.accounts.has('customer'), false);
+  assert.ok(f.calls.some(c => c[0] === 'delete' && c[1] === 'customer'));
+  assert.ok([...f.records.values()].some(r => r.action === 'delete-account' && r.status === 'completed'));
+});
+test('users can delete their own account after a recent sign-in and typed confirmation', async () => {
+  const f = fixture(); f.setUser('customer');
+  await assert.rejects(f.request('delete-self', {}), /Type DELETE/);
+  f.expireLogin(); await assert.rejects(f.request('delete-self', { confirm: 'DELETE' }), /sign out and sign in again, then delete/);
+  const g = fixture(); g.setUser('customer');
+  assert.deepEqual(await g.request('delete-self', { confirm: 'DELETE' }), { ok: true });
+  assert.deepEqual(g.deleted, ['customer']); assert.equal(g.accounts.has('customer'), false);
+  const o = fixture(); await assert.rejects(o.request('delete-self', { confirm: 'DELETE' }), /owner account cannot be deleted/);
+  assert.equal(o.accounts.has(owner.uid), true);
 });

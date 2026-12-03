@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { AdminApiError, adminRequest, isOwnerCandidate } from "./admin-api.ts";
 import { lastSeenLabel } from "./presence.ts";
+import { normalizeDisplayName } from "./profile.ts";
 import type { ManagedUser, PinSession } from "./admin-api.ts";
 import type { AuthenticationUser } from "./auth-model.ts";
 import { isNativeAuthentication } from "./auth-config.ts";
@@ -16,10 +17,11 @@ export function AccountManagement({ user }: { user: AuthenticationUser | null })
   const [notice, setNotice] = useState("");
   const [busy, setBusy] = useState(false);
   const [pending, setPending] = useState<{ action: string; user: ManagedUser } | null>(null);
+  const [editing, setEditing] = useState<{ uid: string; name: string } | null>(null);
   const [currentPin, setCurrentPin] = useState("");
   const [newPin, setNewPin] = useState("");
   const [confirmPin, setConfirmPin] = useState("");
-  const reset = () => { setSession(null); setUsers([]); setPending(null); setNextPage(null); setCurrentPin(""); setNewPin(""); setConfirmPin(""); };
+  const reset = () => { setSession(null); setUsers([]); setPending(null); setEditing(null); setNextPage(null); setCurrentPin(""); setNewPin(""); setConfirmPin(""); };
   useEffect(() => { reset(); setOpen(false); }, [user?.uid]);
   useEffect(() => {
     if (!session) return;
@@ -59,8 +61,19 @@ export function AccountManagement({ user }: { user: AuthenticationUser | null })
   const apply = async () => {
     if (!pending || !session) return;
     setBusy(true); setError(""); setNotice("");
-    try { await adminRequest(pending.action, { uid: pending.user.uid }, session.token); setNotice("Account updated."); setPending(null); await load(session); }
+    try { await adminRequest(pending.action, { uid: pending.user.uid }, session.token); setNotice(pending.action === "delete-account" ? "Account deleted." : "Account updated."); setPending(null); await load(session); }
     catch (error) { failure(error); } finally { setBusy(false); }
+  };
+  const saveName = async () => {
+    if (!editing || !session) return;
+    const name = normalizeDisplayName(editing.name);
+    if (!name) { setError("Use a name of 1 to 80 characters."); return; }
+    setBusy(true); setError(""); setNotice("");
+    try {
+      await adminRequest("update-name", { uid: editing.uid, name }, session.token);
+      setUsers(previous => previous.map(account => account.uid === editing.uid ? { ...account, name } : account));
+      setEditing(null); setNotice("Name updated.");
+    } catch (error) { failure(error); } finally { setBusy(false); }
   };
   if (isNativeAuthentication || !isOwnerCandidate(user)) return null;
   return <section className="settings-card account-management">
@@ -77,11 +90,18 @@ export function AccountManagement({ user }: { user: AuthenticationUser | null })
           {account.uid !== user?.uid && <div className="admin-user-actions">{([
             [account.disabled ? "enable" : "disable", account.disabled ? "Enable account" : "Disable account"],
             ["revoke-sessions", "Sign out all devices"], ["grant-paid", "Grant paid access"], ["revoke-paid", "Revoke paid access"],
-          ] as const).map(([action, label]) => <button key={action} className="secondary-button" disabled={busy} onClick={() => setPending({ action, user: account })}>{label}</button>)}</div>}
+          ] as const).map(([action, label]) => <button key={action} className="secondary-button" disabled={busy} onClick={() => setPending({ action, user: account })}>{label}</button>)}
+            <button className="secondary-button" disabled={busy} onClick={() => setEditing({ uid: account.uid, name: account.name })}>Edit name</button>
+            <button className="danger-button" disabled={busy} onClick={() => setPending({ action: "delete-account", user: account })}>Delete account</button>
+          </div>}
+          {editing?.uid === account.uid && <form className="admin-name-form" onSubmit={event => { event.preventDefault(); void saveName(); }}>
+            <label className="field"><span>New display name</span><input autoFocus maxLength={80} value={editing.name} onChange={event => setEditing({ uid: account.uid, name: event.target.value })} /></label>
+            <div className="account-delete-actions"><button type="button" className="secondary-button" disabled={busy} onClick={() => setEditing(null)}>Cancel</button><button className="primary-button" disabled={busy}>Save name</button></div>
+          </form>}
         </article>)}</div>
         {!busy && !users.length && <p>No accounts found.</p>}
         {nextPage && <button className="secondary-button" disabled={busy} onClick={() => void load(session, true)}>Load more accounts</button>}
-        {pending && <div className="admin-confirm" role="alertdialog" aria-label="Confirm account change"><p>Confirm <strong>{pending.action.replaceAll("-", " ")}</strong> for <strong>{pending.user.email || pending.user.uid}</strong>?</p><button className="primary-button" disabled={busy} onClick={() => void apply()}>Confirm change</button><button className="secondary-button" disabled={busy} onClick={() => setPending(null)}>Cancel</button></div>}
+        {pending && <div className="admin-confirm" role="alertdialog" aria-label="Confirm account change"><p>Confirm <strong>{pending.action.replaceAll("-", " ")}</strong> for <strong>{pending.user.email || pending.user.uid}</strong>?</p>{pending.action === "delete-account" ? <p className="admin-delete-warning">This permanently deletes the sign-in, access and every project saved online for this account. It cannot be undone.</p> : null}<button className={pending.action === "delete-account" ? "danger-button" : "primary-button"} disabled={busy} onClick={() => void apply()}>{pending.action === "delete-account" ? "Delete permanently" : "Confirm change"}</button><button className="secondary-button" disabled={busy} onClick={() => setPending(null)}>Cancel</button></div>}
         <form className="admin-pin-form" onSubmit={event => { event.preventDefault(); setError(""); if (newPin !== confirmPin) { setError("New PINs do not match."); return; } setBusy(true); void adminRequest("change-pin", { currentPin, pin: newPin }, session.token).then(() => { reset(); setNotice("PIN changed. Unlock again with your new PIN."); }).catch(failure).finally(() => setBusy(false)); }}>
           <h3>Change security PIN</h3><p>Sign out and sign in again first. Changing your PIN locks all owner PIN sessions.</p>
           <label className="field"><span>Current PIN</span><input type="password" inputMode="numeric" pattern="[0-9]{4}" minLength={4} maxLength={4} autoComplete="current-password" required value={currentPin} onChange={event => setCurrentPin(event.target.value)} /></label>

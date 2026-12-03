@@ -19,6 +19,7 @@ import {
 import type { AuthenticationSession } from "./use-auth-session.ts";
 import { authenticationProviderLabel, authenticationUserInitials } from "./auth-model.ts";
 import { EmailPasswordForm } from "./EmailPasswordForm.tsx";
+import { AccountProfileSettings } from "./AccountProfileSettings.tsx";
 
 export type AccountDialog = "sign-in" | "units" | "restore-purchase" | "privacy";
 export type AppearanceTheme = "light" | "dark";
@@ -68,6 +69,7 @@ export function AccountSettingsDialog({ dialog, theme, preferredUnitSystem, proj
             <p className="dialog-intro authenticated-intro">Your identity is connected. With full access, projects are saved on this device and online to this account.</p>
             {authentication.user.providerId === "password" && !authentication.user.emailVerified ? <div className="account-inline-note"><Mail size={18} /><p>Your email is not verified yet. <button type="button" className="text-button" disabled={authenticationBusy} onClick={() => void authentication.resendVerification()}>Resend verification email</button> · <button type="button" className="text-button" onClick={() => void authentication.refreshUser()}>I have verified</button></p></div> : null}
             {authentication.error ? <div className="account-inline-note is-error"><LockKeyhole size={18} /><p>{authentication.error}</p></div> : null}
+            <AccountProfileSettings key={authentication.user.uid} authentication={authentication} />
             <div className="modal-actions"><button className="secondary-button" onClick={closeDialog}>Close</button><button className="danger-outline-button" onClick={() => void authentication.signOut()} disabled={authenticationBusy}><LogOut size={17} /> {authentication.busyProvider === "sign-out" ? "Signing out…" : "Sign out"}</button></div>
           </> : <>
             <p className="dialog-intro">Use Google, Apple, or your email to keep one secure identity across the web, Android, and iOS applications.</p>

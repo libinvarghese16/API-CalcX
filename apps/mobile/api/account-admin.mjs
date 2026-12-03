@@ -22,7 +22,10 @@ export default async function handler(req, res) {
       if (credentials.project_id !== 'api-calc-x') throw new Error('Unexpected Firebase project.');
       const app = getApps().find(item => item.name === 'account-admin') ?? initializeApp({ credential: cert(credentials), projectId: 'api-calc-x' }, 'account-admin');
       // This project's newly provisioned default database is private: deny all client reads/writes.
-      service = createAdminService({ auth: getAuth(app), db: getFirestore(app), ownerUid: process.env.ADMIN_OWNER_UID });
+      const db = getFirestore(app);
+      service = createAdminService({ auth: getAuth(app), db, ownerUid: process.env.ADMIN_OWNER_UID,
+        // Removes users/{uid} and its projects subcollection (online project copies).
+        deleteUserData: uid => db.recursiveDelete(db.collection('users').doc(uid)) });
     }
     const authorization = req.headers.authorization;
     if (typeof authorization !== 'string' || !authorization.startsWith('Bearer ') || authorization.length > 10000) throw new AccessError(401, 'Sign in again.');

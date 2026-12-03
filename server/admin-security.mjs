@@ -35,10 +35,17 @@ export async function verifyPin(pin, record) {
 }
 export const tokenHash = token => createHash('sha256').update(token).digest('hex');
 export const newToken = () => randomBytes(32).toString('hex');
-export function assertRecentLogin(decoded, now) {
+export function assertRecentLogin(decoded, now, message = 'Sign out and sign in again before setting or changing your PIN.') {
   if (!Number.isFinite(decoded.auth_time) || now / 1000 - decoded.auth_time > 300 || decoded.auth_time > now / 1000 + 30) {
-    throw new AccessError(401, 'Sign out and sign in again before setting or changing your PIN.');
+    throw new AccessError(401, message);
   }
+}
+/** A display name: trimmed, single-spaced, no control characters, 1-80 characters. */
+export function normalizeDisplayName(value) {
+  if (typeof value !== 'string') throw new AccessError(400, 'Enter a name.');
+  const name = value.replace(/[\u0000-\u001f\u007f]/g, '').replace(/\s+/g, ' ').trim();
+  if (!name || name.length > 80) throw new AccessError(400, 'Use a name of 1 to 80 characters.');
+  return name;
 }
 export function publicUser(user, lastSeenAt = null, time = Date.now()) {
   const seen = Number.isFinite(lastSeenAt) ? lastSeenAt : null;
@@ -49,7 +56,11 @@ export function publicUser(user, lastSeenAt = null, time = Date.now()) {
 }
 
 /** All state is in the private server database; none is trusted from the browser. */
-export function createAdminService({ auth, db, ownerUid, now = Date.now }) {
+/**
+ * deleteUserData(uid) removes everything stored online for an account (its projects).
+ * The HTTP handler supplies a Firestore recursive delete; tests supply a stub.
+ */
+export function createAdminService({ auth, db, ownerUid, now = Date.now, deleteUserData = async () => {} }) {
   const collection = db.collection('security');
   const pinRef = () => collection.doc(`pin_${ownerUid}`);
   const limiterRef = () => collection.doc(`attempts_${ownerUid}`);
@@ -79,6 +90,11 @@ export function createAdminService({ auth, db, ownerUid, now = Date.now }) {
     }));
     return users.map((account, index) => publicUser(account, seen[index], time));
   }
+  async function removeAccount(targetUid) {
+    await deleteUserData(targetUid);
+    try { await presenceRef(targetUid).delete(); } catch { /* presence is best effort */ }
+    await auth.deleteUser(targetUid);
+  }
   async function audit(uid, action, targetUid, status, id = newToken()) {
     await collection.doc(`audit_${id}`).set({ uid, action, targetUid, status, at: now() }, { merge: true });
     return id;
@@ -90,6 +106,17 @@ export function createAdminService({ auth, db, ownerUid, now = Date.now }) {
     if (action === 'access') {
       // Presence heartbeat: the app calls this about every minute while it is open.
       try { await presenceRef(user.uid).set({ lastSeenAt: now() }, { merge: true }); } catch { /* presence is best effort */ }
+    }
+    if (action === 'delete-self') {
+      // Any signed-in account may delete itself, except the owner account (it runs account management).
+      if (user.uid === ownerUid) throw new AccessError(400, 'The owner account cannot be deleted.');
+      if (body.confirm !== 'DELETE') throw new AccessError(400, 'Type DELETE to confirm.');
+      assertRecentLogin(decoded, now(), 'For your security, sign out and sign in again, then delete your account within 5 minutes.');
+      const id = await audit(user.uid, 'delete-self', user.uid, 'requested');
+      try { await removeAccount(user.uid); }
+      catch (error) { await audit(user.uid, 'delete-self', user.uid, 'failed-or-partial', id); throw error; }
+      await audit(user.uid, 'delete-self', user.uid, 'completed', id);
+      return { ok: true };
     }
     if (action === 'access') return { enabled: true, owner: user.uid === ownerUid && user.email?.toLowerCase() === OWNER_EMAIL && user.emailVerified,
       paidAccess: typeof user.customClaims?.paidAccess === 'boolean' ? user.customClaims.paidAccess : null };
@@ -146,7 +173,17 @@ export function createAdminService({ auth, db, ownerUid, now = Date.now }) {
       const page = await auth.listUsers(50, body.pageToken || undefined);
       return { users: await withPresence(page.users), nextPage: page.pageToken ?? null };
     }
-    if (!['enable', 'disable', 'revoke-sessions', 'grant-paid', 'revoke-paid'].includes(action)) throw new AccessError(400, 'Unsupported action.');
+    if (action === 'update-name') {
+      if (typeof body.uid !== 'string' || !body.uid || body.uid.length > 128) throw new AccessError(400, 'Choose an account.');
+      const name = normalizeDisplayName(body.name);
+      const target = await auth.getUser(body.uid);
+      const id = await audit(user.uid, 'update-name', target.uid, 'requested');
+      try { await auth.updateUser(target.uid, { displayName: name }); }
+      catch (error) { await audit(user.uid, 'update-name', target.uid, 'failed-or-partial', id); throw error; }
+      await audit(user.uid, 'update-name', target.uid, 'completed', id);
+      return { ok: true, name };
+    }
+    if (!['enable', 'disable', 'revoke-sessions', 'grant-paid', 'revoke-paid', 'delete-account'].includes(action)) throw new AccessError(400, 'Unsupported action.');
     if (typeof body.uid !== 'string' || !body.uid || body.uid.length > 128 || body.uid === ownerUid) throw new AccessError(400, 'Choose another account. Owner access cannot be changed here.');
     const target = await auth.getUser(body.uid);
     const id = await audit(user.uid, action, target.uid, 'requested');
@@ -154,6 +191,7 @@ export function createAdminService({ auth, db, ownerUid, now = Date.now }) {
       if (action === 'enable' || action === 'disable') await auth.updateUser(target.uid, { disabled: action === 'disable' });
       if (action === 'grant-paid' || action === 'revoke-paid') await auth.setCustomUserClaims(target.uid, { ...target.customClaims, paidAccess: action === 'grant-paid' });
       if (['disable', 'revoke-sessions', 'revoke-paid'].includes(action)) await auth.revokeRefreshTokens(target.uid);
+      if (action === 'delete-account') await removeAccount(target.uid);
       await audit(user.uid, action, target.uid, 'completed', id);
       return { ok: true };
     } catch (error) {
