@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { createAdminService, hashPin, verifyPin, SESSION_MS, OWNER_EMAIL, tokenHash } from '../admin-security.mjs';
+import { createAdminService, hashPin, verifyPin, SESSION_MS, OWNER_EMAIL, ONLINE_WINDOW_MS, tokenHash } from '../admin-security.mjs';
 
 const owner = { uid: 'owner-uid', email: OWNER_EMAIL, emailVerified: true, disabled: false };
 function fixture() {
@@ -111,4 +111,18 @@ test('an older 8-12 digit PIN cannot unlock and is replaced by a new 4-digit PIN
   assert.deepEqual(await g.request('status'), { configured: true });
   assert.equal(g.records.get('pin_owner-uid').digits, 4); assert.ok((await g.unlock()).token);
   await assert.rejects(g.setup(), /already configured/);
+});
+test('access checks record presence; the owner list shows who is online', async () => {
+  const f = fixture(); await f.setup(); const { token } = await f.unlock();
+  let list = await f.request('users', {}, token);
+  assert.deepEqual(list.users.map(u => [u.uid, u.online, u.lastSeenAt]), [['owner-uid', false, null], ['customer', false, null]]);
+  f.setUser('customer'); await f.request('access'); f.setUser('owner-uid');
+  list = await f.request('users', {}, token);
+  assert.equal(list.users.find(u => u.uid === 'customer').online, true);
+  assert.equal(typeof list.users.find(u => u.uid === 'customer').lastSeenAt, 'number');
+  assert.equal((await f.request('users', { email: 'customer@example.com' }, token)).users[0].online, true);
+  f.advance(ONLINE_WINDOW_MS + 1); const { token: fresh } = await f.unlock();
+  assert.equal((await f.request('users', {}, fresh)).users.find(u => u.uid === 'customer').online, false);
+  f.setUser('customer'); await f.request('access'); f.accounts.get('customer').disabled = true; f.setUser('owner-uid');
+  assert.equal((await f.request('users', {}, fresh)).users.find(u => u.uid === 'customer').online, false);
 });

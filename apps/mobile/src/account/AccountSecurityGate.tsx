@@ -50,11 +50,14 @@ export function useAccountAccessState(authentication: AuthenticationSession): Ac
         setAccess((previous) => previous.status === "ready" ? previous : { status: "unavailable", owner: false, paidAccess: null, tier: "free", message: "" });
       }
     };
+    // Each check also tells the server this account is online, so only check while the app is on screen.
     void check();
-    const timer = window.setInterval(() => void check(), 60000);
+    const timer = window.setInterval(() => { if (document.visibilityState !== "hidden") void check(); }, 60000);
     const focus = () => void check();
+    const visible = () => { if (document.visibilityState === "visible") void check(); };
     window.addEventListener("focus", focus);
-    return () => { active = false; window.clearInterval(timer); window.removeEventListener("focus", focus); };
+    document.addEventListener("visibilitychange", visible);
+    return () => { active = false; window.clearInterval(timer); window.removeEventListener("focus", focus); document.removeEventListener("visibilitychange", visible); };
   }, [uid]);
   return access;
 }

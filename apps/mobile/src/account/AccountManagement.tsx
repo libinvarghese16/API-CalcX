@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import { AdminApiError, adminRequest, isOwnerCandidate } from "./admin-api.ts";
+import { lastSeenLabel } from "./presence.ts";
 import type { ManagedUser, PinSession } from "./admin-api.ts";
 import type { AuthenticationUser } from "./auth-model.ts";
 import { isNativeAuthentication } from "./auth-config.ts";
@@ -29,6 +30,21 @@ export function AccountManagement({ user }: { user: AuthenticationUser | null })
     setError(error instanceof Error ? error.message : "Request failed.");
     if (error instanceof AdminApiError && [401, 403].includes(error.status)) reset();
   };
+  // Keep the online dots current while the section is unlocked.
+  useEffect(() => {
+    if (!session) return undefined;
+    const timer = window.setInterval(() => {
+      if (document.visibilityState === "hidden") return;
+      void adminRequest<{ users: ManagedUser[]; nextPage: string | null }>("users", { email: email.trim() }, session.token)
+        .then(result => setUsers(previous => {
+          const fresh = new Map(result.users.map(account => [account.uid, account]));
+          return previous.map(account => fresh.get(account.uid) ?? account);
+        }))
+        .catch(() => {});
+    }, 60000);
+    return () => window.clearInterval(timer);
+  }, [session, email]);
+  const onlineCount = users.filter(account => account.online).length;
   const load = async (activeSession: PinSession, more = false) => {
     setBusy(true); setError("");
     try {
@@ -54,8 +70,10 @@ export function AccountManagement({ user }: { user: AuthenticationUser | null })
       {!session ? <OwnerPinForm purpose="management" onUnlocked={value => { setSession(value); void load(value); }} /> : <>
         <p>Unlock lasts 15 minutes. "Grant paid access" opens every calculator and online project saving for that account; "Revoke paid access" returns it to the free Piping calculator. These are manual grants, not payments or refunds.</p>
         <form className="admin-search" onSubmit={event => { event.preventDefault(); void load(session); }}><label className="field"><span>Find account by exact email</span><input type="email" value={email} onChange={event => setEmail(event.target.value)} /></label><button className="secondary-button" disabled={busy}>Search / refresh</button></form>
+        {users.length ? <p className="admin-online-summary"><span className={onlineCount ? "presence-dot is-online" : "presence-dot"} aria-hidden="true" /> {onlineCount} online now · {users.length} account{users.length === 1 ? "" : "s"} listed</p> : null}
         <div className="admin-user-list">{users.map(account => <article className="admin-user-card" key={account.uid}>
-          <h3>{account.name || account.email || "Unnamed account"}</h3><p>{account.email}</p><p>{account.disabled ? "Disabled" : "Enabled"} · {account.paidAccess === true ? "Full access granted" : account.paidAccess === false ? "Free plan (access revoked)" : "Free plan"}</p>
+          <h3><span className={account.online ? "presence-dot is-online" : "presence-dot"} aria-hidden="true" /> {account.name || account.email || "Unnamed account"}</h3><p>{account.email}</p>
+          <p className={account.online ? "presence-label is-online" : "presence-label"}>{lastSeenLabel(account)}</p><p>{account.disabled ? "Disabled" : "Enabled"} · {account.paidAccess === true ? "Full access granted" : account.paidAccess === false ? "Free plan (access revoked)" : "Free plan"}</p>
           {account.uid !== user?.uid && <div className="admin-user-actions">{([
             [account.disabled ? "enable" : "disable", account.disabled ? "Enable account" : "Disable account"],
             ["revoke-sessions", "Sign out all devices"], ["grant-paid", "Grant paid access"], ["revoke-paid", "Revoke paid access"],

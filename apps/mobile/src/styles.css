@@ -1128,3 +1128,13 @@ input[type="number"]::-webkit-inner-spin-button, input[type="number"]::-webkit-o
 .admin-confirm { margin-top: 16px; }
 .admin-confirm button { margin: 4px; }
 @media (max-width: 640px) { .account-management { padding: 16px; } .admin-user-actions > button { width: 100%; } }
+
+/* Online indicators */
+.presence-dot { display: inline-block; flex: none; width: 9px; height: 9px; border-radius: 50%; background: #9aa5a6; vertical-align: middle; }
+.presence-dot.is-online { background: #1fae5b; box-shadow: 0 0 0 3px color-mix(in srgb,#1fae5b 22%,transparent); }
+.presence-label { margin: 2px 0 0; color: var(--text-soft); font-size: 11px; }
+.presence-label.is-online { color: #188a49; font-weight: 700; }
+.admin-online-summary { display: flex; align-items: center; gap: 8px; margin: 16px 0 0; font-size: 12px; font-weight: 700; }
+.admin-user-card h3 { display: flex; align-items: center; gap: 9px; }
+.sync-pill { position: relative; }
+.sync-pill .sync-dot { position: absolute; top: -3px; right: -3px; border: 2px solid var(--surface); width: 12px; height: 12px; box-shadow: none; }

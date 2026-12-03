@@ -623,7 +623,8 @@ function App() {
             {isGuestAccess ? <button className="sync-pill guest-sign-in-pill" onClick={() => setGuestAccess(false)} aria-label="Sign in for full access">
               <LogIn size={16} />
               <span>Sign in for full access</span>
-            </button> : <button className="sync-pill" onClick={() => showPrototypeNotice(syncStatus.message ?? syncPillNotice(syncStatus.status, freeTier))}>
+            </button> : <button className="sync-pill" aria-label={syncPillLabel(syncStatus.status, freeTier)} onClick={() => showPrototypeNotice(syncStatus.message ?? syncPillNotice(syncStatus.status, freeTier))}>
+              {!freeTier && syncStatus.status === "synced" ? <span className="presence-dot is-online sync-dot" aria-hidden="true" /> : null}
               {syncStatus.status === "synced" || syncStatus.status === "syncing" || syncStatus.status === "connecting" ? <Cloud size={16} /> : <CloudOff size={16} />}
               <span>{syncPillLabel(syncStatus.status, freeTier)}</span>
             </button>}

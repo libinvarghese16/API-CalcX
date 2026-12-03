@@ -5,6 +5,8 @@ const scrypt = promisify(scryptCallback);
 export const OWNER_EMAIL = 'libinvarghese16@gmail.com';
 export const SESSION_MS = 15 * 60 * 1000;
 export const PIN_DIGITS = 4;
+/** The app re-checks access about once a minute while it is open; a gap longer than this means offline. */
+export const ONLINE_WINDOW_MS = 150 * 1000;
 const PIN_PURPOSES = ['management'];
 /** A PIN record saved before the 4-digit format (8-12 digits) must be replaced, not unlocked. */
 const isCurrentPin = record => record?.digits === PIN_DIGITS;
@@ -38,8 +40,10 @@ export function assertRecentLogin(decoded, now) {
     throw new AccessError(401, 'Sign out and sign in again before setting or changing your PIN.');
   }
 }
-export function publicUser(user) {
+export function publicUser(user, lastSeenAt = null, time = Date.now()) {
+  const seen = Number.isFinite(lastSeenAt) ? lastSeenAt : null;
   return { uid: user.uid, email: user.email ?? '', name: user.displayName ?? '', disabled: user.disabled,
+    lastSeenAt: seen, online: seen !== null && !user.disabled && time - seen <= ONLINE_WINDOW_MS,
     paidAccess: typeof user.customClaims?.paidAccess === 'boolean' ? user.customClaims.paidAccess : null,
     createdAt: user.metadata?.creationTime ?? '', lastSignInAt: user.metadata?.lastSignInTime ?? '' };
 }
@@ -66,6 +70,15 @@ export function createAdminService({ auth, db, ownerUid, now = Date.now }) {
     }
     return ref;
   }
+  const presenceRef = uid => db.collection('presence').doc(uid);
+  async function withPresence(users) {
+    const time = now();
+    const seen = await Promise.all(users.map(async account => {
+      try { const value = (await presenceRef(account.uid).get()).data()?.lastSeenAt; return Number.isFinite(value) ? value : null; }
+      catch { return null; }
+    }));
+    return users.map((account, index) => publicUser(account, seen[index], time));
+  }
   async function audit(uid, action, targetUid, status, id = newToken()) {
     await collection.doc(`audit_${id}`).set({ uid, action, targetUid, status, at: now() }, { merge: true });
     return id;
@@ -74,6 +87,10 @@ export function createAdminService({ auth, db, ownerUid, now = Date.now }) {
     const decoded = await auth.verifyIdToken(idToken, true);
     const user = await auth.getUser(decoded.uid);
     if (user.disabled) throw new AccessError(403, 'This account is disabled.');
+    if (action === 'access') {
+      // Presence heartbeat: the app calls this about every minute while it is open.
+      try { await presenceRef(user.uid).set({ lastSeenAt: now() }, { merge: true }); } catch { /* presence is best effort */ }
+    }
     if (action === 'access') return { enabled: true, owner: user.uid === ownerUid && user.email?.toLowerCase() === OWNER_EMAIL && user.emailVerified,
       paidAccess: typeof user.customClaims?.paidAccess === 'boolean' ? user.customClaims.paidAccess : null };
     assertOwner(user, ownerUid);
@@ -122,12 +139,12 @@ export function createAdminService({ auth, db, ownerUid, now = Date.now }) {
     if (action === 'users') {
       if (body.email) {
         if (typeof body.email !== 'string' || body.email.length > 254) throw new AccessError(400, 'Enter a valid email.');
-        try { return { users: [publicUser(await auth.getUserByEmail(body.email.trim()))], nextPage: null }; }
+        try { return { users: await withPresence([await auth.getUserByEmail(body.email.trim())]), nextPage: null }; }
         catch (error) { if (error.code === 'auth/user-not-found') return { users: [], nextPage: null }; throw error; }
       }
       if (body.pageToken && (typeof body.pageToken !== 'string' || body.pageToken.length > 2000)) throw new AccessError(400, 'Invalid page.');
       const page = await auth.listUsers(50, body.pageToken || undefined);
-      return { users: page.users.map(publicUser), nextPage: page.pageToken ?? null };
+      return { users: await withPresence(page.users), nextPage: page.pageToken ?? null };
     }
     if (!['enable', 'disable', 'revoke-sessions', 'grant-paid', 'revoke-paid'].includes(action)) throw new AccessError(400, 'Unsupported action.');
     if (typeof body.uid !== 'string' || !body.uid || body.uid.length > 128 || body.uid === ownerUid) throw new AccessError(400, 'Choose another account. Owner access cannot be changed here.');

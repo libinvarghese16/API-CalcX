@@ -23,4 +23,6 @@ export async function adminRequest<T>(action: string, body: Record<string, unkno
   return data;
 }
 export interface PinSession { token: string; expiresAt: number }
-export interface ManagedUser { uid: string; email: string; name: string; disabled: boolean; paidAccess: boolean | null; createdAt: string; lastSignInAt: string }
+export interface ManagedUser { uid: string; email: string; name: string; disabled: boolean; paidAccess: boolean | null; createdAt: string; lastSignInAt: string; lastSeenAt: number | null; online: boolean }
+
+
