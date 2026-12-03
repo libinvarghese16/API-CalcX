@@ -26,3 +26,24 @@ test('feature is inactive until explicitly enabled; broken active setup must fai
     assert.equal(missing.statusCode, 503); assert.equal(missing.body.code, undefined);
   } finally { if (previous === undefined) delete process.env.ACCOUNT_ADMIN_ENABLED; else process.env.ACCOUNT_ADMIN_ENABLED = previous; }
 });
+test('the ApicalCX domains and the original Vercel address pass the origin check', async () => {
+  const previous = { enabled: process.env.ACCOUNT_ADMIN_ENABLED, origins: process.env.ADMIN_ALLOWED_ORIGINS, account: process.env.FIREBASE_ADMIN_SERVICE_ACCOUNT };
+  try {
+    process.env.ACCOUNT_ADMIN_ENABLED = 'true';
+    process.env.ADMIN_ALLOWED_ORIGINS = 'https://api-calc-x-mobile.vercel.app';
+    delete process.env.FIREBASE_ADMIN_SERVICE_ACCOUNT;
+    for (const origin of ['https://apicalcx.com', 'https://www.apicalcx.com', 'https://api-calc-x-mobile.vercel.app']) {
+      const res = response(); await handler({ method: 'POST', headers: { origin } }, res);
+      // Passing the origin check reaches the (deliberately missing) credential check.
+      assert.equal(res.statusCode, 503, origin); assert.notEqual(res.body.error, 'Origin not allowed.');
+    }
+    for (const origin of ['https://apicalcx.com.evil.example', 'http://apicalcx.com', 'https://attacker.example']) {
+      const res = response(); await handler({ method: 'POST', headers: { origin } }, res);
+      assert.equal(res.statusCode, 403, origin);
+    }
+  } finally {
+    for (const [key, name] of [['enabled', 'ACCOUNT_ADMIN_ENABLED'], ['origins', 'ADMIN_ALLOWED_ORIGINS'], ['account', 'FIREBASE_ADMIN_SERVICE_ACCOUNT']]) {
+      if (previous[key] === undefined) delete process.env[name]; else process.env[name] = previous[key];
+    }
+  }
+});

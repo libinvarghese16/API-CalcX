@@ -1,6 +1,6 @@
 # Owner account management
 
-Scope: the mobile web application at https://api-calc-x-mobile.vercel.app/. Native Capacitor builds retain their existing access behavior until a separately configured server connection is available.
+Scope: the web application at https://apicalcx.com/ (also https://www.apicalcx.com/ and the original https://api-calc-x-mobile.vercel.app/). Native Capacitor builds retain their existing access behavior until a separately configured server connection is available.
 
 Owner: `libinvarghese16@gmail.com`. This is only a visibility hint in the frontend. Every administrative request verifies a non-revoked Firebase ID token, the current user's enabled status, verified email, and a separately configured immutable owner UID. An email match alone never grants authority.
 
@@ -11,7 +11,7 @@ The implementation is inactive until the server is configured. No credentials ar
 1. In Firebase project **api-calc-x**, find this verified owner's account in Authentication / Users. Copy its UID to the Vercel **server environment variable** `ADMIN_OWNER_UID`.
 2. Use the newly created **Firestore Standard / Native mode `(default)` database** in project api-calc-x. The console was checked before provisioning: there was no existing Firestore database. It uses production-mode deny-all client rules from `server/firestore-admin.rules`, and is reserved for server administration. Do not later open client access to the security collection.
 3. Create a dedicated service account with Firebase Authentication Admin permissions and Firestore access for this administration backend. Configure its JSON credential as the sensitive Vercel server environment variable `FIREBASE_ADMIN_SERVICE_ACCOUNT`. Never use a `VITE_` prefix or commit/paste the credential into chat. Restrict the credential to the production mobile project and rotate it if exposed. Workload identity can replace the credential in a future deployment setup.
-4. Set `ADMIN_ALLOWED_ORIGINS=https://api-calc-x-mobile.vercel.app`. Additional explicitly approved origins can be comma-separated. Preview deployments should remain unconfigured by default.
+4. https://apicalcx.com, https://www.apicalcx.com and https://api-calc-x-mobile.vercel.app are always allowed by the code. `ADMIN_ALLOWED_ORIGINS` can add other explicitly approved origins, comma-separated. Preview deployments should remain unconfigured by default.
 5. After confirming the private database denies client reads/writes, set server variable `ACCOUNT_ADMIN_ENABLED=true` and redeploy **api-calc-x-mobile**. Until then the existing sign-in flow continues and the owner's management section explains that setup is required. If enabled but credentials are missing, access checks fail closed.
 6. Sign out and sign back in with the verified owner account. Within five minutes, create your private 8–12 digit PIN in the app. Do not share the PIN with the developer or put it in environment variables.
 7. Verify with a disposable test account: list/search, disable/enable, revoke sessions, paid grant/revoke; verify that the test account cannot call administrative actions. Confirm server audit records and sign-in revocation before managing real customers.

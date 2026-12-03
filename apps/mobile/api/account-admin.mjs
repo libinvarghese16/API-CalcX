@@ -3,6 +3,7 @@ import { getAuth } from 'firebase-admin/auth';
 import { getFirestore } from 'firebase-admin/firestore';
 import { AccessError, createAdminService } from '../../../server/admin-security.mjs';
 
+export const PRODUCTION_ORIGINS = ['https://apicalcx.com', 'https://www.apicalcx.com', 'https://api-calc-x-mobile.vercel.app'];
 let service;
 export default async function handler(req, res) {
   res.setHeader('Cache-Control', 'no-store, private');
@@ -11,7 +12,8 @@ export default async function handler(req, res) {
   // No CORS and no cookies. Every operation needs an explicit Firebase bearer token.
   if (process.env.ACCOUNT_ADMIN_ENABLED !== 'true') return res.status(503).json({ error: 'Account management is awaiting secure server setup.', code: 'setup-required' });
   const origin = req.headers.origin;
-  const allowedOrigins = (process.env.ADMIN_ALLOWED_ORIGINS || 'https://api-calc-x-mobile.vercel.app').split(',').map(value => value.trim());
+  // The production domains are always allowed; ADMIN_ALLOWED_ORIGINS can add more (comma-separated).
+  const allowedOrigins = [...PRODUCTION_ORIGINS, ...(process.env.ADMIN_ALLOWED_ORIGINS || '').split(',').map(value => value.trim()).filter(Boolean)];
   if (origin && !allowedOrigins.includes(origin)) return res.status(403).json({ error: 'Origin not allowed.' });
   if (!process.env.FIREBASE_ADMIN_SERVICE_ACCOUNT || !process.env.ADMIN_OWNER_UID) return res.status(503).json({ error: 'Account management is unavailable. Contact the owner.' });
   try {
