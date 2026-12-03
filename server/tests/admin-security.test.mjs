@@ -20,15 +20,15 @@ function fixture() {
   };
   const execute = createAdminService({ auth, db, ownerUid: owner.uid, now: () => time });
   const request = (action, body = {}, sessionToken) => execute({ action, body, sessionToken, idToken: 'valid' });
-  const setup = () => request('setup', { pin: '82461937' });
-  const unlock = (purpose = 'management') => request('unlock', { pin: '82461937', purpose });
+  const setup = () => request('setup', { pin: '8246' });
+  const unlock = (purpose = 'management') => request('unlock', { pin: '8246', purpose });
   return { request, setup, unlock, records, accounts, calls, setUser: uid => { current = uid; }, advance: ms => { time += ms; }, expireLogin: () => { authTime -= 301; }, revoke: () => { revoked = true; } };
 }
 test('PIN hashing is salted and verifies without storing the PIN', async () => {
-  const a = await hashPin('82461937'); const b = await hashPin('82461937');
-  assert.notEqual(a.hash, b.hash); assert.equal(JSON.stringify(a).includes('82461937'), false);
-  assert.equal(await verifyPin('82461937', a), true); assert.equal(await verifyPin('11111111', a), false);
-  await assert.rejects(hashPin('1234'), /8 to 12/);
+  const a = await hashPin('8246'); const b = await hashPin('8246');
+  assert.notEqual(a.hash, b.hash); assert.equal(JSON.stringify(a).includes('8246'), false);
+  assert.equal(await verifyPin('8246', a), true); assert.equal(await verifyPin('1111', a), false);
+  for (const bad of ['123', '12345', '82461937', 'abcd', 1234]) await assert.rejects(hashPin(bad), /4-digit/);
 });
 test('only pinned UID AND verified owner email may administer', async () => {
   const f = fixture(); f.setUser('customer');
@@ -44,14 +44,15 @@ test('first PIN setup requires recent login and cannot replace existing PIN', as
 });
 test('wrong PIN attempts lock out for 15 minutes', async () => {
   const f = fixture(); await f.setup();
-  for (let i = 0; i < 5; i++) await assert.rejects(f.request('unlock', { pin: '11111111', purpose: 'management' }), /Incorrect/);
+  for (let i = 0; i < 5; i++) await assert.rejects(f.request('unlock', { pin: '1111', purpose: 'management' }), /Incorrect/);
   await assert.rejects(f.unlock(), error => error.status === 429);
   f.advance(SESSION_MS + 1); assert.ok((await f.unlock()).token);
 });
-test('login unlock cannot authorize management; expired sessions fail', async () => {
-  const f = fixture(); await f.setup(); const login = await f.unlock('login');
-  await f.request('login-check', {}, login.token);
-  await assert.rejects(f.request('users', {}, login.token), /expired/);
+test('PIN is only for account management; there is no login PIN; expired sessions fail', async () => {
+  const f = fixture(); await f.setup();
+  await assert.rejects(f.unlock('login'), /Choose the section/);
+  await assert.rejects(f.request('login-check'), /Enter your PIN/);
+  assert.deepEqual(await f.request('access'), { enabled: true, owner: true, paidAccess: null });
   const admin = await f.unlock(); assert.equal((await f.request('users', {}, admin.token)).users.length, 2);
   assert.equal(f.records.has(`session_${admin.token}`), false);
   assert.ok(f.records.has(`session_${tokenHash(admin.token)}`));
@@ -74,12 +75,13 @@ test('enable, disable and revoke sessions work; revoked identity is rejected', a
   await f.request('revoke-sessions', { uid: 'customer' }, token);
   f.revoke(); await assert.rejects(f.request('users', {}, token), /invalid token/);
 });
-test('PIN change invalidates both login and management sessions; explicit lock revokes token', async () => {
-  const f = fixture(); await f.setup(); const a = await f.unlock(); const b = await f.unlock('login');
-  await f.request('change-pin', { currentPin: '82461937', pin: '91628473' }, a.token);
+test('PIN change invalidates management sessions; explicit lock revokes token', async () => {
+  const f = fixture(); await f.setup(); const a = await f.unlock(); const b = await f.unlock();
+  await f.request('change-pin', { currentPin: '8246', pin: '9162' }, a.token);
   await assert.rejects(f.request('users', {}, a.token), /expired/);
-  await assert.rejects(f.request('login-check', {}, b.token), /expired/);
-  const c = await f.request('unlock', { pin: '91628473', purpose: 'management' });
+  await assert.rejects(f.request('users', {}, b.token), /expired/);
+  await assert.rejects(f.request('unlock', { pin: '8246', purpose: 'management' }), /Incorrect/);
+  const c = await f.request('unlock', { pin: '9162', purpose: 'management' });
   await f.request('lock', { purpose: 'management' }, c.token);
   await assert.rejects(f.request('users', {}, c.token), /expired/);
 });
@@ -96,4 +98,17 @@ test('invalid management tokens and unsupported operations fail closed', async (
   await assert.rejects(f.request('users'), /Enter your PIN/);
   await assert.rejects(f.request('users', {}, '0'.repeat(64)), /expired/);
   const { token } = await f.unlock(); await assert.rejects(f.request('delete-everyone', {}, token), /Unsupported/);
+});
+test('an older 8-12 digit PIN cannot unlock and is replaced by a new 4-digit PIN after recent sign-in', async () => {
+  const f = fixture(); const legacy = await (async () => { const { scrypt, randomBytes } = await import('node:crypto'); const salt = randomBytes(16).toString('hex');
+    const hash = await new Promise((ok, fail) => scrypt('82461937', salt, 64, (e, k) => e ? fail(e) : ok(k.toString('hex')))); return { salt, hash, version: 'old' }; })();
+  f.records.set('pin_owner-uid', legacy); f.records.set('session_' + tokenHash('a'.repeat(64)), { uid: owner.uid, purpose: 'management', version: 'old', expiresAt: 9e15 });
+  assert.deepEqual(await f.request('status'), { configured: false });
+  await assert.rejects(f.request('unlock', { pin: '8246', purpose: 'management' }), /Create your 4-digit PIN/);
+  await assert.rejects(f.request('users', {}, 'a'.repeat(64)), /expired/);
+  f.expireLogin(); await assert.rejects(f.setup(), /Sign out/);
+  const g = fixture(); g.records.set('pin_owner-uid', legacy); await g.setup();
+  assert.deepEqual(await g.request('status'), { configured: true });
+  assert.equal(g.records.get('pin_owner-uid').digits, 4); assert.ok((await g.unlock()).token);
+  await assert.rejects(g.setup(), /already configured/);
 });

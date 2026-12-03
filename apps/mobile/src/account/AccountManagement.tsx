@@ -49,7 +49,7 @@ export function AccountManagement({ user }: { user: AuthenticationUser | null })
   if (isNativeAuthentication || !isOwnerCandidate(user)) return null;
   return <section className="settings-card account-management">
     <div className="section-heading"><div><p className="eyebrow">Owner security</p><h2>Account management</h2></div></div>
-    {!open ? <><p>Manage accounts and paid access. Your security PIN is required each time.</p><button className="primary-button" onClick={() => setOpen(true)}>Open account management</button></> : <>
+    {!open ? <><p>Grant or revoke account and paid access. Your 4-digit security PIN is required each time.</p><button className="primary-button" onClick={() => setOpen(true)}>Open account management</button></> : <>
       <button className="secondary-button" disabled={busy} onClick={close}>Lock and close</button>
       {!session ? <OwnerPinForm purpose="management" onUnlocked={value => { setSession(value); void load(value); }} /> : <>
         <p>Unlock lasts 15 minutes. Paid access changes are manual grants or revocations, not payments or refunds.</p>
@@ -66,9 +66,9 @@ export function AccountManagement({ user }: { user: AuthenticationUser | null })
         {pending && <div className="admin-confirm" role="alertdialog" aria-label="Confirm account change"><p>Confirm <strong>{pending.action.replaceAll("-", " ")}</strong> for <strong>{pending.user.email || pending.user.uid}</strong>?</p><button className="primary-button" disabled={busy} onClick={() => void apply()}>Confirm change</button><button className="secondary-button" disabled={busy} onClick={() => setPending(null)}>Cancel</button></div>}
         <form className="admin-pin-form" onSubmit={event => { event.preventDefault(); setError(""); if (newPin !== confirmPin) { setError("New PINs do not match."); return; } setBusy(true); void adminRequest("change-pin", { currentPin, pin: newPin }, session.token).then(() => { reset(); setNotice("PIN changed. Unlock again with your new PIN."); }).catch(failure).finally(() => setBusy(false)); }}>
           <h3>Change security PIN</h3><p>Sign out and sign in again first. Changing your PIN locks all owner PIN sessions.</p>
-          <label className="field"><span>Current PIN</span><input type="password" inputMode="numeric" pattern="[0-9]{8,12}" maxLength={12} autoComplete="current-password" required value={currentPin} onChange={event => setCurrentPin(event.target.value)} /></label>
-          <label className="field"><span>New PIN</span><input type="password" inputMode="numeric" pattern="[0-9]{8,12}" maxLength={12} autoComplete="new-password" required value={newPin} onChange={event => setNewPin(event.target.value)} /></label>
-          <label className="field"><span>Confirm new PIN</span><input type="password" inputMode="numeric" pattern="[0-9]{8,12}" maxLength={12} autoComplete="new-password" required value={confirmPin} onChange={event => setConfirmPin(event.target.value)} /></label>
+          <label className="field"><span>Current PIN</span><input type="password" inputMode="numeric" pattern="[0-9]{4}" minLength={4} maxLength={4} autoComplete="current-password" required value={currentPin} onChange={event => setCurrentPin(event.target.value)} /></label>
+          <label className="field"><span>New PIN</span><input type="password" inputMode="numeric" pattern="[0-9]{4}" minLength={4} maxLength={4} autoComplete="new-password" required value={newPin} onChange={event => setNewPin(event.target.value)} /></label>
+          <label className="field"><span>Confirm new PIN</span><input type="password" inputMode="numeric" pattern="[0-9]{4}" minLength={4} maxLength={4} autoComplete="new-password" required value={confirmPin} onChange={event => setConfirmPin(event.target.value)} /></label>
           <button className="secondary-button" disabled={busy}>Change PIN</button>
         </form>
       </>}

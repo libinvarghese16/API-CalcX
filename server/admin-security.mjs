@@ -4,6 +4,10 @@ import { promisify } from 'node:util';
 const scrypt = promisify(scryptCallback);
 export const OWNER_EMAIL = 'libinvarghese16@gmail.com';
 export const SESSION_MS = 15 * 60 * 1000;
+export const PIN_DIGITS = 4;
+const PIN_PURPOSES = ['management'];
+/** A PIN record saved before the 4-digit format (8-12 digits) must be replaced, not unlocked. */
+const isCurrentPin = record => record?.digits === PIN_DIGITS;
 export class AccessError extends Error {
   constructor(status, message) { super(message); this.status = status; }
 }
@@ -13,7 +17,7 @@ export function assertOwner(user, ownerUid) {
   }
 }
 export function validatePin(pin) {
-  if (typeof pin !== 'string' || !/^\d{8,12}$/.test(pin)) throw new AccessError(400, 'Use a PIN containing 8 to 12 digits.');
+  if (typeof pin !== 'string' || !/^\d{4}$/.test(pin)) throw new AccessError(400, 'Use a 4-digit PIN.');
 }
 export async function hashPin(pin) {
   validatePin(pin);
@@ -57,7 +61,7 @@ export function createAdminService({ auth, db, ownerUid, now = Date.now }) {
     const ref = collection.doc(`session_${tokenHash(token)}`);
     const [saved, pin] = await Promise.all([ref.get(), pinRef().get()]);
     const data = saved.data();
-    if (!data || data.uid !== uid || data.purpose !== purpose || data.expiresAt <= now() || data.version !== pin.data()?.version) {
+    if (!data || !isCurrentPin(pin.data()) || data.uid !== uid || data.purpose !== purpose || data.expiresAt <= now() || data.version !== pin.data()?.version) {
       throw new AccessError(401, 'Your PIN session expired. Unlock again.');
     }
     return ref;
@@ -73,31 +77,31 @@ export function createAdminService({ auth, db, ownerUid, now = Date.now }) {
     if (action === 'access') return { enabled: true, owner: user.uid === ownerUid && user.email?.toLowerCase() === OWNER_EMAIL && user.emailVerified,
       paidAccess: typeof user.customClaims?.paidAccess === 'boolean' ? user.customClaims.paidAccess : null };
     assertOwner(user, ownerUid);
-    if (action === 'status') return { configured: (await pinRef().get()).exists };
+    if (action === 'status') return { configured: isCurrentPin((await pinRef().get()).data()) };
     if (action === 'setup') {
       assertRecentLogin(decoded, now());
       const credential = await hashPin(body.pin);
       await db.runTransaction(async tx => {
-        if ((await tx.get(pinRef())).exists) throw new AccessError(409, 'A PIN is already configured. Unlock with your existing PIN.');
-        tx.set(pinRef(), { ...credential, version: newToken(), createdAt: now() });
+        if (isCurrentPin((await tx.get(pinRef())).data())) throw new AccessError(409, 'A PIN is already configured. Unlock with your existing PIN.');
+        tx.set(pinRef(), { ...credential, digits: PIN_DIGITS, version: newToken(), createdAt: now() });
       });
       await audit(user.uid, 'setup-pin', user.uid, 'completed');
       return { ok: true };
     }
     if (action === 'unlock') {
-      if (!['login', 'management'].includes(body.purpose)) throw new AccessError(400, 'Choose the section to unlock.');
+      if (!PIN_PURPOSES.includes(body.purpose)) throw new AccessError(400, 'Choose the section to unlock.');
       validatePin(body.pin);
-      await reserveAttempt();
       const pin = (await pinRef().get()).data();
-      if (!pin || !await verifyPin(body.pin, pin)) throw new AccessError(401, 'Incorrect PIN.');
+      if (!isCurrentPin(pin)) throw new AccessError(409, 'Create your 4-digit PIN first.');
+      await reserveAttempt();
+      if (!await verifyPin(body.pin, pin)) throw new AccessError(401, 'Incorrect PIN.');
       const token = newToken(); const expiresAt = now() + SESSION_MS;
       await collection.doc(`session_${tokenHash(token)}`).set({ uid: user.uid, purpose: body.purpose, version: pin.version, expiresAt });
       await limiterRef().delete();
       return { token, expiresAt };
     }
-    if (action === 'login-check') { await session(sessionToken, user.uid, 'login'); return { ok: true }; }
     if (action === 'lock') {
-      if (!['login', 'management'].includes(body.purpose)) throw new AccessError(400, 'Invalid section.');
+      if (!PIN_PURPOSES.includes(body.purpose)) throw new AccessError(400, 'Invalid section.');
       await (await session(sessionToken, user.uid, body.purpose)).delete();
       return { ok: true };
     }
@@ -106,11 +110,11 @@ export function createAdminService({ auth, db, ownerUid, now = Date.now }) {
       assertRecentLogin(decoded, now());
       await reserveAttempt();
       const saved = await pinRef().get();
-      if (!await verifyPin(body.currentPin, saved.data())) throw new AccessError(401, 'Incorrect current PIN.');
+      if (!isCurrentPin(saved.data()) || !await verifyPin(body.currentPin, saved.data())) throw new AccessError(401, 'Incorrect current PIN.');
       const credential = await hashPin(body.pin);
       await db.runTransaction(async tx => {
         if ((await tx.get(pinRef())).data()?.version !== saved.data().version) throw new AccessError(409, 'PIN changed. Sign in again.');
-        tx.set(pinRef(), { ...credential, version: newToken(), createdAt: now() });
+        tx.set(pinRef(), { ...credential, digits: PIN_DIGITS, version: newToken(), createdAt: now() });
       });
       await audit(user.uid, 'change-pin', user.uid, 'completed');
       return { ok: true };
