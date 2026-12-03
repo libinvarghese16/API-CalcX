@@ -332,7 +332,7 @@ function App() {
 
   useEffect(() => {
     if (!freeTier || !freeTierSettled || freeTierCanAccessPage(page, signedIn)) return;
-    setPage("calculators");
+    setPage("home");
   }, [freeTier, freeTierSettled, page, signedIn]);
 
   useEffect(() => {
@@ -820,7 +820,7 @@ function App() {
         </div>
       )}
       {fieldHelp ? <FieldHelpDialog content={fieldHelp} onClose={() => setFieldHelp(null)} /> : null}
-      {accessGateVisible ? <AccessGate authentication={authentication} onContinueAsGuest={() => { setGuestAccess(true); setPage("calculators"); setMobileMenu(false); }} /> : null}
+      {accessGateVisible ? <AccessGate authentication={authentication} onContinueAsGuest={() => { setGuestAccess(true); setPage("home"); setMobileMenu(false); }} /> : null}
     </div></AccountSecurityGate>
   );
 }

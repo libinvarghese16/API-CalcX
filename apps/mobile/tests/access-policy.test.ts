@@ -29,15 +29,16 @@ test("only the owner or confirmed paid access gets the full tier", () => {
 });
 
 test("free tier opens only the calculator library and the Piping calculator", () => {
-  for (const page of ["calculators", "api570-piping"]) {
+  for (const page of ["home", "calculators", "api570-piping"]) {
     assert.equal(freeTierCanAccessPage(page, false), true, page);
     assert.equal(guestCanAccessPage(page), true, page);
   }
-  for (const page of ["home", "calculator", "projects", "reports", "account", "api570-tube", "api570-header", "api570-support", "api570-pressure-design", "api570-hydro-test", "api653-shell", "api571-damage-mechanisms"]) {
+  for (const page of ["calculator", "projects", "reports", "account", "api570-tube", "api570-header", "api570-support", "api570-pressure-design", "api570-hydro-test", "api653-shell", "api571-damage-mechanisms"]) {
     assert.equal(guestCanAccessPage(page), false, page);
   }
   assert.equal(freeTierCanAccessPage("account", true), true);
-  for (const page of ["projects", "reports", "home", "api570-tube", "api653-bottom"]) assert.equal(freeTierCanAccessPage(page, true), false, page);
+  for (const page of ["projects", "reports", "api570-tube", "api653-bottom"]) assert.equal(freeTierCanAccessPage(page, true), false, page);
+  assert.equal(freeTierCanAccessPage("home", true), true);
 });
 
 test("free tier lists only the API 570 module and only its Piping calculator", () => {

@@ -16,7 +16,7 @@ export const FREE_MODULE_CODE = "API 570";
 export const GUEST_MODULE_CODE = FREE_MODULE_CODE;
 export const FREE_API570_WORKSPACE_ID = "piping";
 
-const freePageIds = new Set(["calculators", "api570-piping"]);
+const freePageIds = new Set(["home", "calculators", "api570-piping"]);
 const signedInFreePageIds = new Set([...freePageIds, "account"]);
 
 export function accessTierFor(access: { owner: boolean; paidAccess: boolean | null } | null | undefined): AccessTier {
