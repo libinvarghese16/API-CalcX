@@ -1,11 +1,11 @@
-import { AccountSecurityGate, useAccountAccess } from "./account/AccountSecurityGate.tsx";
+import { AccountSecurityGate, useAccountAccess, useAccountAccessState } from "./account/AccountSecurityGate.tsx";
 import { AccountManagement } from "./account/AccountManagement.tsx";
 import { DecimalNumberInput } from "./components/DecimalNumberInput.tsx";
 import { RemainingLifeAdditions } from "./components/RemainingLifeAdditions.tsx";
 import type { RemainingLifeAdditionsState } from "./components/RemainingLifeAdditions.tsx";
 import { MonthYearField, useCurrentMonth, serviceDateHelp } from "./components/MonthYearField.tsx";
 import { TankReferencePage } from "./reference/TankReferencePage.tsx";
-import { lazy, Suspense, useEffect, useMemo, useState } from "react";
+import { lazy, Suspense, useEffect, useMemo, useRef, useState } from "react";
 import type { MouseEvent as ReactMouseEvent } from "react";
 import {
   calculateConicalHead,
@@ -35,7 +35,8 @@ import type { AutomaticValueMode, EngineeringQuantity, EngineeringUnit, Engineer
 import { AccountSettingsDialog } from "./account/AccountSettingsDialog.tsx";
 import type { AccountDialog } from "./account/AccountSettingsDialog.tsx";
 import { AccessGate } from "./account/AccessGate.tsx";
-import { guestCanAccessPage, modulesForGuestAccess } from "./account/access-policy.ts";
+import { api570WorkspacesForTier, freeTierCanAccessPage, modulesForFreeAccess } from "./account/access-policy.ts";
+import { isNativeAuthentication } from "./account/auth-config.ts";
 import { authenticationProviderLabel, authenticationUserInitials } from "./account/auth-model.ts";
 import { useAuthenticationSession } from "./account/use-auth-session.ts";
 import type { AuthenticationSession } from "./account/use-auth-session.ts";
@@ -48,6 +49,8 @@ import { FieldHelpDialog } from "./help/FieldHelpDialog.tsx";
 import type { FieldHelpContent } from "./help/FieldHelpDialog.tsx";
 import { createCalculationFingerprint } from "./local-data/calculation-workflow.ts";
 import { LocalProjectRepository } from "./local-data/project-repository.ts";
+import { GUEST_STORAGE_SCOPE, createAccountStorage, migrateLegacyWorkspace } from "./local-data/account-storage.ts";
+import type { CloudSyncHandle, CloudSyncStatus } from "./local-data/cloud-sync.ts";
 import type { Api510InputSnapshot, Api570CalculatorId, Api653CalculatorId, ApproveApi570CalculationInput, ApproveApi653CalculationInput, ApproveCalculationInput, CalculationWorkflow, CalculationWorkflowStatus, CreateProjectInput, LocalEquipment, LocalProject, PressureVesselComponent, ReviewApi570CalculationInput, ReviewApi653CalculationInput, ReviewCalculationInput, SaveApi570CalculationInput, SaveApi653CalculationInput, SaveCalculationInput, SavedApi510Calculation, SavedApi570Calculation, SavedApi653Calculation, WorkspaceBackupPreview, WorkspaceImportResult } from "./local-data/models.ts";
 import { resolveNativeBackAction } from "./native/native-navigation.ts";
 import { ProjectsPage } from "./projects/ProjectsPage.tsx";
@@ -255,8 +258,18 @@ const pageTitles: Record<NavigationPage, { eyebrow: string; title: string; descr
 };
 
 function App() {
-  const projectRepository = useMemo(() => new LocalProjectRepository(window.localStorage), []);
   const authentication = useAuthenticationSession();
+  const accountAccess = useAccountAccessState(authentication);
+  const accountUid = authentication.user?.uid ?? null;
+  const cloudSyncRef = useRef<CloudSyncHandle | null>(null);
+  // Each sign-in has its own local workspace on this device; guests have an empty, unsaved one.
+  const accountStorage = useMemo(() => {
+    if (!accountUid) return createAccountStorage(window.localStorage, GUEST_STORAGE_SCOPE);
+    migrateLegacyWorkspace(window.localStorage, accountUid);
+    return createAccountStorage(window.localStorage, accountUid, () => cloudSyncRef.current?.notifyLocalChange());
+  }, [accountUid]);
+  const projectRepository = useMemo(() => new LocalProjectRepository(accountStorage), [accountStorage]);
+  const [syncStatus, setSyncStatus] = useState<{ status: CloudSyncStatus; message?: string }>({ status: "off" });
   const [page, setPage] = useState<Page>("home");
   const [guestAccess, setGuestAccess] = useState(false);
   const [projects, setProjects] = useState<LocalProject[]>(() => projectRepository.listProjects());
@@ -280,8 +293,39 @@ function App() {
   const [fieldHelp, setFieldHelp] = useState<FieldHelpContent | null>(null);
   const isGuestAccess = authentication.ready && !authentication.user && guestAccess;
   const accessGateVisible = !authentication.user && !guestAccess;
-  const visibleNavItems = isGuestAccess ? navItems.filter((item) => item.id === "calculators") : navItems;
-  const accessibleProjects = isGuestAccess ? [] : projects;
+  const signedIn = Boolean(authentication.user);
+  // Free tier: guests and signed-in accounts without paid access (Piping calculator only, no saving).
+  const freeTier = accountAccess.tier === "free";
+  const freeTierSettled = !signedIn || accountAccess.status !== "checking";
+  const visibleNavItems = freeTier ? navItems.filter((item) => freeTierCanAccessPage(item.id, signedIn)) : navItems;
+  const accessibleProjects = freeTier ? [] : projects;
+  const cloudSyncEnabled = Boolean(accountUid) && !freeTier && !isNativeAuthentication;
+
+  useEffect(() => {
+    setProjects(projectRepository.listProjects());
+  }, [projectRepository]);
+
+  useEffect(() => {
+    if (!cloudSyncEnabled || !accountUid) { setSyncStatus({ status: "off" }); return undefined; }
+    let stopped = false;
+    let handle: CloudSyncHandle | null = null;
+    setSyncStatus({ status: "connecting" });
+    void import("./local-data/cloud-sync.ts")
+      .then(({ startCloudSync }) => startCloudSync({
+        uid: accountUid,
+        storage: accountStorage,
+        onProjectsChanged: () => { if (!stopped) setProjects(projectRepository.listProjects()); },
+        onStatus: (status, message) => { if (!stopped) setSyncStatus({ status, message }); },
+      }))
+      .then((started) => { if (stopped) started.stop(); else { handle = started; cloudSyncRef.current = started; } })
+      .catch(() => { if (!stopped) setSyncStatus({ status: "error", message: "Online sync could not start. Projects are still saved on this device." }); });
+    return () => { stopped = true; handle?.stop(); cloudSyncRef.current = null; };
+  }, [cloudSyncEnabled, accountUid, accountStorage, projectRepository]);
+
+  useEffect(() => {
+    if (!freeTier || !freeTierSettled || freeTierCanAccessPage(page, signedIn)) return;
+    setPage("calculators");
+  }, [freeTier, freeTierSettled, page, signedIn]);
 
   useEffect(() => {
     document.documentElement.dataset.theme = theme;
@@ -304,22 +348,25 @@ function App() {
 
   const filteredModules = useMemo(() => {
     const query = search.trim().toLowerCase();
-    const permittedModules = isGuestAccess ? modulesForGuestAccess(modules) : modules;
+    const permittedModules = freeTier
+      ? modulesForFreeAccess(modules).map((module) => ({ ...module, description: "Individual pipe thickness, MAWP, corrosion-rate and remaining-life calculator.", count: "Piping calculator · free plan", status: "Full access unlocks more" }))
+      : modules;
     if (!query) return permittedModules;
     return permittedModules.filter((module) =>
       `${module.code} ${module.title} ${module.description}`.toLowerCase().includes(query),
     );
-  }, [isGuestAccess, search]);
+  }, [freeTier, search]);
   const recentSavedCalculations = useMemo<RecentSavedCalculation[]>(() => projects
     .flatMap((project) => project.equipment.flatMap((equipment) => equipment.calculations.map((calculation) => ({ calculation, equipmentTag: equipment.tag }))))
     .sort((left, right) => right.calculation.updatedAt.localeCompare(left.calculation.updatedAt))
     .slice(0, 3), [projects]);
 
   const navigate = (target: Page) => {
-    if (isGuestAccess && !guestCanAccessPage(target)) {
+    if (freeTier && !freeTierCanAccessPage(target, signedIn)) {
       setPage("calculators");
       setMobileMenu(false);
-      setGuestAccess(false);
+      if (isGuestAccess) setGuestAccess(false);
+      else setNotice("This needs full access. Ask the account owner to grant access.");
       return;
     }
     setPage(target);
@@ -511,14 +558,16 @@ function App() {
     return result;
   };
   const defaultTitle = page === "calculator" || page === "api570-piping" || page === "api570-tube" || page === "api570-header" || page === "api570-support" || page === "api570-pressure-design" || page === "api570-valve-fittings" || page === "api570-hydro-test" || page === "api570-flange-hydro-test" || page === "api570-pneumatic-test" || page === "api570-fillet-weld" || page === "api570-tension-test" || page === "api570-soil-resistivity" || page === "api653-bottom" || page === "api653-annular" || page === "api653-shell" || page === "api653-nozzles" || page === "api653-roof" || page === "api653-other-4-3-2" || page === "api571-damage-mechanisms" ? null : pageTitles[page];
-  const title = isGuestAccess && page === "calculators" ? {
-    eyebrow: "Guest access · API 570",
-    title: "Piping Systems calculators.",
-    description: "Use the API 570 calculation library without an account, or sign in for the complete workspace.",
+  const title = freeTier && page === "calculators" ? {
+    eyebrow: isGuestAccess ? "Guest access · API 570" : "Free plan · API 570",
+    title: "Piping calculator.",
+    description: isGuestAccess
+      ? "Use the API 570 Piping calculator without an account. Sign in, and get full access, for every calculator and saved projects."
+      : "Your account can use the API 570 Piping calculator. All calculators and saved projects open once full access is granted.",
   } : defaultTitle;
 
   return (
-    <AccountSecurityGate key={authentication.user?.uid ?? "signed-out"} authentication={authentication}><div className="app-shell" onClickCapture={openFieldHelp}>
+    <AccountSecurityGate key={authentication.user?.uid ?? "signed-out"} authentication={authentication} access={accountAccess}><div className="app-shell" onClickCapture={openFieldHelp}>
       <aside className={mobileMenu ? "side-nav mobile-open" : "side-nav"} aria-label="Primary navigation">
         <div className="brand-block">
           <img src="/brand/api-calc-mark.png" alt="API Calc Pro" className="brand-mark" />
@@ -551,10 +600,10 @@ function App() {
         </nav>
 
         <button className="side-profile" onClick={() => isGuestAccess ? setGuestAccess(false) : navigate("account")}>
-          <div className="avatar">{authenticationUserInitials(authentication.user)}</div>
+          <div className="avatar">{authenticationUserInitials(authentication.user, isGuestAccess ? "G" : "?")}</div>
           <div>
-            <strong>{authentication.user?.displayName || authentication.user?.email || (isGuestAccess ? "Guest access" : "Libin Varghese")}</strong>
-            <span>{authentication.user ? `${authenticationProviderLabel(authentication.user.providerId)} account` : isGuestAccess ? "API 570 only · Sign in" : "Not signed in"}</span>
+            <strong>{authentication.user?.displayName || authentication.user?.email || (isGuestAccess ? "Guest access" : "Not signed in")}</strong>
+            <span>{authentication.user ? `${authenticationProviderLabel(authentication.user.providerId)} account · ${freeTier ? "Free plan" : "Full access"}` : isGuestAccess ? "Piping only · Sign in" : "Not signed in"}</span>
           </div>
         </button>
       </aside>
@@ -574,9 +623,9 @@ function App() {
             {isGuestAccess ? <button className="sync-pill guest-sign-in-pill" onClick={() => setGuestAccess(false)} aria-label="Sign in for full access">
               <LogIn size={16} />
               <span>Sign in for full access</span>
-            </button> : <button className="sync-pill" onClick={() => showPrototypeNotice("Cloud sync will be connected after local storage is complete.")}>
-              <CloudOff size={16} />
-              <span>Local only</span>
+            </button> : <button className="sync-pill" onClick={() => showPrototypeNotice(syncStatus.message ?? syncPillNotice(syncStatus.status, freeTier))}>
+              {syncStatus.status === "synced" || syncStatus.status === "syncing" || syncStatus.status === "connecting" ? <Cloud size={16} /> : <CloudOff size={16} />}
+              <span>{syncPillLabel(syncStatus.status, freeTier)}</span>
             </button>}
             <button
               className="icon-button"
@@ -602,7 +651,7 @@ function App() {
             onApprove={approveCalculation}
           />
         ) : page === "api570-piping" ? (
-          <Suspense fallback={<div className="page-wrap"><div className="empty-state"><Gauge size={28} /><h2>Loading Piping calculator</h2></div></div>}><Api570PipingCalculator key={activeApi570Calculation?.calculatorId === "piping" ? activeApi570Calculation.id : "new-api570-piping"} onBack={() => navigate("calculators")} onNeedProject={() => navigate("projects")} notify={showPrototypeNotice} projects={accessibleProjects} initialCalculation={activeApi570Calculation?.calculatorId === "piping" ? activeApi570Calculation : null} onSave={saveApi570Calculation} onReview={reviewApi570Calculation} onApprove={approveApi570Calculation} /></Suspense>
+          <Suspense fallback={<div className="page-wrap"><div className="empty-state"><Gauge size={28} /><h2>Loading Piping calculator</h2></div></div>}><Api570PipingCalculator key={activeApi570Calculation?.calculatorId === "piping" ? activeApi570Calculation.id : "new-api570-piping"} onBack={() => navigate("calculators")} onNeedProject={() => navigate("projects")} notify={showPrototypeNotice} projects={accessibleProjects} initialCalculation={activeApi570Calculation?.calculatorId === "piping" ? activeApi570Calculation : null} onSave={saveApi570Calculation} onReview={reviewApi570Calculation} onApprove={approveApi570Calculation} canSave={!freeTier} /></Suspense>
         ) : page === "api570-tube" ? (
           <Suspense fallback={<div className="page-wrap"><div className="empty-state"><Gauge size={28} /><h2>Loading Tube calculator</h2></div></div>}><Api570TubeCalculator key={activeApi570Calculation?.calculatorId === "tube" ? activeApi570Calculation.id : "new-api570-tube"} onBack={() => navigate("calculators")} onNeedProject={() => navigate("projects")} notify={showPrototypeNotice} projects={accessibleProjects} initialCalculation={activeApi570Calculation?.calculatorId === "tube" ? activeApi570Calculation : null} onSave={saveApi570Calculation} onReview={reviewApi570Calculation} onApprove={approveApi570Calculation} /></Suspense>
         ) : page === "api570-header" ? (
@@ -670,7 +719,8 @@ function App() {
                 openApi653Other432={() => openNewApi653Calculator("other-4-3-2")}
                 openApi571DamageMechanisms={() => navigate("api571-damage-mechanisms")}
                 notify={showPrototypeNotice}
-                guestMode={isGuestAccess}
+                guestMode={freeTier}
+                signedIn={signedIn}
                 onSignIn={() => setGuestAccess(false)}
                 focusedModule={moduleLibraryFocus}
               />
@@ -730,12 +780,12 @@ function App() {
               />
             )}
             {page === "reports" && <ReportsPage projects={projects} notify={showPrototypeNotice} onOpenCalculation={openSavedCalculation} onOpenApi570Calculation={openSavedApi570Calculation} onOpenApi653Calculation={openSavedApi653Calculation} onApproveCalculation={approveCalculation} />}
-            {page === "account" && <AccountPage projects={projects} theme={theme} preferredUnitSystem={preferredUnitSystem} authentication={authentication} notify={showPrototypeNotice} onThemeChange={setTheme} onPreferredUnitSystemChange={setPreferredUnitSystem} onExportWorkspace={() => exportBackup()} onPreviewBackup={previewBackup} onImportBackup={importBackup} />}
+            {page === "account" && <AccountPage projects={accessibleProjects} syncStatus={syncStatus} theme={theme} preferredUnitSystem={preferredUnitSystem} authentication={authentication} notify={showPrototypeNotice} onThemeChange={setTheme} onPreferredUnitSystemChange={setPreferredUnitSystem} onExportWorkspace={() => exportBackup()} onPreviewBackup={previewBackup} onImportBackup={importBackup} />}
           </div>
         )}
       </main>
 
-      <nav className={isGuestAccess ? "mobile-tabs guest-mode" : "mobile-tabs"} aria-label="Mobile navigation">
+      <nav className={freeTier ? "mobile-tabs guest-mode" : "mobile-tabs"} aria-label="Mobile navigation">
         {visibleNavItems.map((item) => {
           const Icon = item.icon;
           const selected = page === item.id || ((page === "calculator" || page === "api570-piping" || page === "api570-tube" || page === "api570-header" || page === "api570-support" || page === "api570-pressure-design" || page === "api570-valve-fittings" || page === "api570-hydro-test" || page === "api570-flange-hydro-test" || page === "api570-pneumatic-test" || page === "api570-fillet-weld" || page === "api570-tension-test" || page === "api570-soil-resistivity" || page === "api653-bottom" || page === "api653-annular" || page === "api653-shell" || page === "api653-nozzles" || page === "api653-roof" || page === "api653-other-4-3-2" || page === "api571-damage-mechanisms") && item.id === "calculators");
@@ -759,6 +809,23 @@ function App() {
       {accessGateVisible ? <AccessGate authentication={authentication} onContinueAsGuest={() => { setGuestAccess(true); setPage("calculators"); setMobileMenu(false); }} /> : null}
     </div></AccountSecurityGate>
   );
+}
+
+function syncPillLabel(status: CloudSyncStatus, freeTier: boolean): string {
+  if (freeTier) return "Not saved";
+  if (status === "synced") return "Synced online";
+  if (status === "syncing" || status === "connecting") return "Syncing…";
+  if (status === "offline") return "Offline · saved here";
+  if (status === "error") return "Saved on device";
+  return "Saved on device";
+}
+
+function syncPillNotice(status: CloudSyncStatus, freeTier: boolean): string {
+  if (freeTier) return "The free plan calculates only. Full access saves projects on this device and online.";
+  if (status === "synced") return "Projects are saved on this device and online to your account.";
+  if (status === "syncing" || status === "connecting") return "Saving projects online…";
+  if (status === "offline") return "Offline. Projects are saved on this device and will sync when you are back online.";
+  return "Projects are saved on this device. Online saving is not active.";
 }
 
 function HomePage({ openCalculator, openModuleLibrary, openAllCalculatorLibraries, recentCalculations, onOpenSaved, preferredUnitSystem }: { openCalculator: () => void; openModuleLibrary: (moduleCode: ModuleCode) => void; openAllCalculatorLibraries: () => void; recentCalculations: RecentSavedCalculation[]; onOpenSaved: (calculation: SavedApi510Calculation) => void; preferredUnitSystem: UnitSystem }) {
@@ -865,6 +932,7 @@ function CalculatorsPage({
   openApi571DamageMechanisms,
   notify,
   guestMode,
+  signedIn,
   onSignIn,
   focusedModule,
 }: {
@@ -884,23 +952,25 @@ function CalculatorsPage({
   openApi653Other432: () => void;
   openApi571DamageMechanisms: () => void;
   notify: (message: string) => void;
+  /** Free tier (guest or signed-in without paid access): only the API 570 Piping calculator. */
   guestMode: boolean;
+  signedIn: boolean;
   onSignIn: () => void;
   focusedModule: ModuleCode | null;
 }) {
   const visibleApi510Calculators = guestMode ? [] : filterApi510Calculators(search);
-  const visibleApi570Workspaces = filterApi570MobileWorkspaces(search);
+  const visibleApi570Workspaces = api570WorkspacesForTier(filterApi570MobileWorkspaces(search), guestMode ? "free" : "full");
   const visibleApi653Workspaces = guestMode ? [] : filterApi653MobileWorkspaces(search);
   return (
     <>
       {guestMode ? <section className="guest-access-banner">
-        <div><ShieldCheck size={20} /><span><strong>Guest access</strong><small>API 570 Piping Systems only</small></span></div>
-        <button className="secondary-button" onClick={onSignIn}><LogIn size={17} /> Sign in for full access</button>
+        <div><ShieldCheck size={20} /><span><strong>{signedIn ? "Free plan" : "Guest access"}</strong><small>{signedIn ? "Piping calculator only · full access unlocks every calculator and saved projects" : "Piping calculator only · nothing is saved"}</small></span></div>
+        {signedIn ? null : <button className="secondary-button" onClick={onSignIn}><LogIn size={17} /> Sign in</button>}
       </section> : null}
       <div className="search-row">
         <label className="search-box">
           <Search size={19} />
-          <input value={search} onChange={(event) => setSearch(event.target.value)} placeholder={guestMode ? "Search piping calculations" : "Search code, equipment or calculation"} />
+          <input value={search} onChange={(event) => setSearch(event.target.value)} placeholder={guestMode ? "Search the piping calculator" : "Search code, equipment or calculation"} />
           <kbd>⌘ K</kbd>
         </label>
         <button className="filter-button"><Layers3 size={17} /> {guestMode ? "Piping systems" : "All modules"}</button>
@@ -1045,7 +1115,7 @@ function ReportsPage({ projects, notify, onOpenCalculation, onOpenApi570Calculat
   );
 }
 
-function AccountPage({ projects, theme, preferredUnitSystem, authentication, notify, onThemeChange, onPreferredUnitSystemChange, onExportWorkspace, onPreviewBackup, onImportBackup }: { projects: LocalProject[]; theme: Theme; preferredUnitSystem: UnitSystem; authentication: AuthenticationSession; notify: (message: string) => void; onThemeChange: (theme: Theme) => void; onPreferredUnitSystemChange: (unitSystem: UnitSystem) => void; onExportWorkspace: () => void; onPreviewBackup: (raw: string) => WorkspaceBackupPreview; onImportBackup: (raw: string) => WorkspaceImportResult }) {
+function AccountPage({ projects, syncStatus, theme, preferredUnitSystem, authentication, notify, onThemeChange, onPreferredUnitSystemChange, onExportWorkspace, onPreviewBackup, onImportBackup }: { projects: LocalProject[]; syncStatus: { status: CloudSyncStatus; message?: string }; theme: Theme; preferredUnitSystem: UnitSystem; authentication: AuthenticationSession; notify: (message: string) => void; onThemeChange: (theme: Theme) => void; onPreferredUnitSystemChange: (unitSystem: UnitSystem) => void; onExportWorkspace: () => void; onPreviewBackup: (raw: string) => WorkspaceBackupPreview; onImportBackup: (raw: string) => WorkspaceImportResult }) {
   const accountAccess = useAccountAccess();
   const [backupOpen, setBackupOpen] = useState(false);
   const [accountDialog, setAccountDialog] = useState<AccountDialog | null>(null);
@@ -1053,17 +1123,17 @@ function AccountPage({ projects, theme, preferredUnitSystem, authentication, not
     setAccountDialog(null);
     setBackupOpen(true);
   };
-  const profileName = authentication.user?.displayName || authentication.user?.email || "Libin Varghese";
+  const profileName = authentication.user?.displayName || authentication.user?.email || "Not signed in";
   const profileDetail = authentication.user
-    ? `${authenticationProviderLabel(authentication.user.providerId)} account · Signed in`
+    ? `${authenticationProviderLabel(authentication.user.providerId)} account · ${accountAccess.tier === "full" ? "Full access" : "Free plan"}`
     : "Local profile · Not signed in";
   return (
     <><div className="account-grid">
       <section className="profile-card">
-        <div className="profile-avatar">{authentication.user?.photoUrl ? <img src={authentication.user.photoUrl} alt="" referrerPolicy="no-referrer" /> : authenticationUserInitials(authentication.user)}</div>
+        <div className="profile-avatar">{authentication.user?.photoUrl ? <img src={authentication.user.photoUrl} alt="" referrerPolicy="no-referrer" /> : authenticationUserInitials(authentication.user, "?")}</div>
         <h2>{profileName}</h2>
         <p>{profileDetail}</p>
-        <span className="ownership-badge"><HardDrive size={16} /> {projects.length} local project{projects.length === 1 ? "" : "s"}</span>
+        <span className="ownership-badge"><HardDrive size={16} /> {projects.length} project{projects.length === 1 ? "" : "s"} · {syncPillLabel(syncStatus.status, accountAccess.tier === "free")}</span>
         <div className="profile-divider" />
         <button className="profile-sign-in" onClick={() => setAccountDialog("sign-in")}><span><LogIn size={18} /> {authentication.user ? "Manage signed-in account" : "Sign in or create account"}</span><ChevronRight size={17} /></button>
       </section>
@@ -1076,7 +1146,7 @@ function AccountPage({ projects, theme, preferredUnitSystem, authentication, not
             <p>Permanent access to Version 1 calculators, projects, reports, and purchase restoration.</p>
             <ul><li><Check size={16} /> API 510, 570 and 653</li><li><Check size={16} /> API 571 reference guidance</li><li><Check size={16} /> Offline calculations and reports</li></ul>
           </div>
-          <div className="lifetime-price"><small>Access status</small><strong>{accountAccess?.owner ? "Owner access" : accountAccess?.paidAccess === true ? "Granted" : accountAccess?.paidAccess === false ? "Revoked" : "Not verified"}</strong><button onClick={() => setAccountDialog("restore-purchase")}><RotateCcw size={17} /> Restore purchase</button></div>
+          <div className="lifetime-price"><small>Access status</small><strong>{!authentication.user ? "Not signed in" : accountAccess.status === "checking" ? "Checking…" : accountAccess.owner ? "Owner access" : accountAccess.paidAccess === true ? "Full access granted" : "Free plan · Piping only"}</strong><button onClick={() => setAccountDialog("restore-purchase")}><RotateCcw size={17} /> Restore purchase</button></div>
         </article>
 
         <AccountManagement key={authentication.user?.uid} user={authentication.user} />

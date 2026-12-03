@@ -74,6 +74,43 @@ export async function signInWithAuthenticationProvider(provider: AuthenticationP
   return toAuthenticationUser(result.user);
 }
 
+export async function signInWithEmailPassword(email: string, password: string): Promise<AuthenticationUser | null> {
+  assertAuthenticationConfigured();
+  initializeFirebaseWebApplication();
+  const result = await FirebaseAuthentication.signInWithEmailAndPassword({ email: email.trim(), password });
+  return toAuthenticationUser(result.user);
+}
+
+export async function createEmailPasswordAccount(name: string, email: string, password: string): Promise<AuthenticationUser | null> {
+  assertAuthenticationConfigured();
+  initializeFirebaseWebApplication();
+  await FirebaseAuthentication.createUserWithEmailAndPassword({ email: email.trim(), password });
+  if (name.trim()) await FirebaseAuthentication.updateProfile({ displayName: name.trim() });
+  await FirebaseAuthentication.sendEmailVerification();
+  const result = await FirebaseAuthentication.getCurrentUser();
+  return toAuthenticationUser(result.user);
+}
+
+export async function sendPasswordReset(email: string): Promise<void> {
+  assertAuthenticationConfigured();
+  initializeFirebaseWebApplication();
+  await FirebaseAuthentication.sendPasswordResetEmail({ email: email.trim() });
+}
+
+export async function resendEmailVerification(): Promise<void> {
+  assertAuthenticationConfigured();
+  initializeFirebaseWebApplication();
+  await FirebaseAuthentication.sendEmailVerification();
+}
+
+export async function reloadAuthenticatedUser(): Promise<AuthenticationUser | null> {
+  assertAuthenticationConfigured();
+  initializeFirebaseWebApplication();
+  await FirebaseAuthentication.reload();
+  const result = await FirebaseAuthentication.getCurrentUser();
+  return toAuthenticationUser(result.user);
+}
+
 export async function signOutAuthenticatedUser(): Promise<void> {
   assertAuthenticationConfigured();
   initializeFirebaseWebApplication();

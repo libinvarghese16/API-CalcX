@@ -29,6 +29,7 @@ export function missingFirebaseWebConfiguration(configuration: FirebaseWebConfig
 export function authenticationProviderLabel(provider: AuthenticationProvider | string): string {
   if (provider === "google" || provider === "google.com") return "Google";
   if (provider === "apple" || provider === "apple.com") return "Apple";
+  if (provider === "password" || provider === "email") return "Email";
   return "Secure account";
 }
 
@@ -64,6 +65,24 @@ export function describeAuthenticationError(error: unknown): string {
   }
   if (code.includes("network-request-failed")) {
     return "Sign-in could not reach the authentication service. Check the internet connection and try again.";
+  }
+  if (code.includes("invalid-credential") || code.includes("wrong-password") || code.includes("user-not-found") || code.includes("invalid-login-credentials")) {
+    return "The email or password is incorrect.";
+  }
+  if (code.includes("email-already-in-use")) {
+    return "An account already exists with this email. Sign in instead, or use Forgot password.";
+  }
+  if (code.includes("weak-password")) {
+    return "Use a stronger password with at least 8 characters.";
+  }
+  if (code.includes("invalid-email")) {
+    return "Enter a valid email address.";
+  }
+  if (code.includes("too-many-requests")) {
+    return "Too many attempts. Wait a few minutes and try again.";
+  }
+  if (code.includes("user-disabled")) {
+    return "This account is disabled. Contact the account owner.";
   }
   if (code.includes("account-exists-with-different-credential")) {
     return "An account already exists with this email using a different sign-in provider.";

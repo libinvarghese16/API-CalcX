@@ -1,6 +1,41 @@
 rules_version = '2';
+// Firestore rules for project api-calc-x (default database).
+// Publish in Firebase console > Firestore Database > Rules.
+//
+// - users/{uid}/projects/{projectId}: each account reads only its own projects.
+//   Writing needs paid access (custom claim paidAccess, set by the owner's account
+//   management) or the verified owner account.
+// - Everything else (including the server-only `security` collection used by account
+//   management through the Admin SDK) is closed to apps and browsers.
 service cloud.firestore {
   match /databases/{database}/documents {
-    match /{document=**} { allow read, write: if false; }
+    function signedInAs(uid) {
+      return request.auth != null && request.auth.uid == uid;
+    }
+    function hasFullAccess() {
+      return request.auth.token.paidAccess == true
+        || (request.auth.token.email == 'libinvarghese16@gmail.com' && request.auth.token.email_verified == true);
+    }
+    function validProject(projectId) {
+      let data = request.resource.data;
+      return projectId.size() <= 128
+        && data.keys().hasOnly(['data', 'updatedAt', 'deleted', 'schemaVersion', 'savedAt'])
+        && data.data is string && data.data.size() < 1000000
+        && data.updatedAt is string && data.updatedAt.size() <= 40
+        && data.deleted is bool
+        && data.schemaVersion == 1
+        && data.savedAt == request.time
+        && (data.deleted == true ? data.data == '' : data.data.size() > 0);
+    }
+
+    match /users/{uid}/projects/{projectId} {
+      allow read: if signedInAs(uid);
+      allow create, update: if signedInAs(uid) && hasFullAccess() && validProject(projectId);
+      allow delete: if false;
+    }
+
+    match /{document=**} {
+      allow read, write: if false;
+    }
   }
 }

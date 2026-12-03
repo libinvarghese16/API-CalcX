@@ -6,10 +6,15 @@ import { authenticationConfiguration } from "./auth-config.ts";
 export interface AuthenticationSession {
   configured: boolean;
   ready: boolean;
-  busyProvider: AuthenticationProvider | "sign-out" | null;
+  busyProvider: AuthenticationProvider | "email" | "sign-out" | null;
   error: string | null;
   user: AuthenticationUser | null;
   signIn: (provider: AuthenticationProvider) => Promise<void>;
+  signInWithEmail: (email: string, password: string) => Promise<boolean>;
+  createEmailAccount: (name: string, email: string, password: string) => Promise<boolean>;
+  sendPasswordReset: (email: string) => Promise<boolean>;
+  resendVerification: () => Promise<boolean>;
+  refreshUser: () => Promise<void>;
   signOut: () => Promise<void>;
   clearError: () => void;
 }
@@ -71,6 +76,53 @@ export function useAuthenticationSession(): AuthenticationSession {
     }
   }, []);
 
+  const runEmailAction = useCallback(async (action: () => Promise<AuthenticationUser | null | void>): Promise<boolean> => {
+    setError(null);
+    if (!authenticationConfiguration.configured) {
+      setError("Connect the Firebase project settings before using email sign-in in this build.");
+      return false;
+    }
+    setBusyProvider("email");
+    try {
+      const result = await action();
+      if (result) setUser(result);
+      return true;
+    } catch (emailError: unknown) {
+      setError(describeAuthenticationError(emailError));
+      return false;
+    } finally {
+      setBusyProvider(null);
+    }
+  }, []);
+
+  const signInWithEmail = useCallback((email: string, password: string) => runEmailAction(async () => {
+    const { signInWithEmailPassword } = await import("./auth-service.ts");
+    return signInWithEmailPassword(email, password);
+  }), [runEmailAction]);
+
+  const createEmailAccount = useCallback((name: string, email: string, password: string) => runEmailAction(async () => {
+    const { createEmailPasswordAccount } = await import("./auth-service.ts");
+    return createEmailPasswordAccount(name, email, password);
+  }), [runEmailAction]);
+
+  const sendPasswordReset = useCallback((email: string) => runEmailAction(async () => {
+    const service = await import("./auth-service.ts");
+    await service.sendPasswordReset(email);
+  }), [runEmailAction]);
+
+  const resendVerification = useCallback(() => runEmailAction(async () => {
+    const { resendEmailVerification } = await import("./auth-service.ts");
+    await resendEmailVerification();
+  }), [runEmailAction]);
+
+  const refreshUser = useCallback(async () => {
+    try {
+      const { reloadAuthenticatedUser } = await import("./auth-service.ts");
+      const refreshed = await reloadAuthenticatedUser();
+      if (refreshed) setUser(refreshed);
+    } catch { /* keep the current session details */ }
+  }, []);
+
   const signOut = useCallback(async () => {
     setBusyProvider("sign-out");
     setError(null);
@@ -94,6 +146,11 @@ export function useAuthenticationSession(): AuthenticationSession {
     error,
     user,
     signIn,
+    signInWithEmail,
+    createEmailAccount,
+    sendPasswordReset,
+    resendVerification,
+    refreshUser,
     signOut,
     clearError: () => setError(null),
   };

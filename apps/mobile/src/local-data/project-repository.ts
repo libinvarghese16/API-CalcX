@@ -181,7 +181,7 @@ function isProject(value: unknown): value is LocalProject {
     && typeof project.updatedAt === "string";
 }
 
-function parseWorkspace(raw: string): LocalWorkspaceV1 | null {
+export function parseWorkspace(raw: string): LocalWorkspaceV1 | null {
   try {
     const value = JSON.parse(raw) as Partial<LocalWorkspaceV1>;
     if (value.schemaVersion !== 1 || !Array.isArray(value.projects) || !value.projects.every(isProject)) return null;

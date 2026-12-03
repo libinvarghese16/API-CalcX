@@ -1,24 +1,44 @@
-export const GUEST_MODULE_CODE = "API 570";
+/**
+ * Access tiers.
+ *
+ * - free: guests (no sign-in) and signed-in accounts without paid access.
+ *   Only the API 570 Piping calculator is available and nothing can be saved.
+ * - full: the verified owner account, or an account granted paid access.
+ *   Every calculator, projects, reports and online project sync.
+ *
+ * Paid access is decided on the server (Firebase custom claim `paidAccess`),
+ * never from client state alone.
+ */
+export type AccessTier = "free" | "full";
 
-const guestPageIds = new Set([
-  "calculators",
-  "api570-piping",
-  "api570-tube",
-  "api570-header",
-  "api570-support",
-  "api570-pressure-design",
-  "api570-valve-fittings",
-  "api570-hydro-test",
-  "api570-flange-hydro-test",
-  "api570-pneumatic-test",
-  "api570-fillet-weld",
-  "api570-tension-test",
-  "api570-soil-resistivity",
-]);
+export const FREE_MODULE_CODE = "API 570";
+/** Kept for existing imports: the free tier shows only the API 570 module. */
+export const GUEST_MODULE_CODE = FREE_MODULE_CODE;
+export const FREE_API570_WORKSPACE_ID = "piping";
 
-export function guestCanAccessPage(pageId: string): boolean {
-  return guestPageIds.has(pageId);
+const freePageIds = new Set(["calculators", "api570-piping"]);
+const signedInFreePageIds = new Set([...freePageIds, "account"]);
+
+export function accessTierFor(access: { owner: boolean; paidAccess: boolean | null } | null | undefined): AccessTier {
+  return access && (access.owner || access.paidAccess === true) ? "full" : "free";
 }
-export function modulesForGuestAccess<T extends { code: string }>(modules: readonly T[]): T[] {
-  return modules.filter((module) => module.code === GUEST_MODULE_CODE);
+
+/** Pages a free-tier visitor may open. Signed-in free users also keep their Account page. */
+export function freeTierCanAccessPage(pageId: string, signedIn: boolean): boolean {
+  return (signedIn ? signedInFreePageIds : freePageIds).has(pageId);
+}
+
+/** Guest (not signed in) page rule, kept for existing callers. */
+export function guestCanAccessPage(pageId: string): boolean {
+  return freeTierCanAccessPage(pageId, false);
+}
+
+export function modulesForFreeAccess<T extends { code: string }>(modules: readonly T[]): T[] {
+  return modules.filter((module) => module.code === FREE_MODULE_CODE);
+}
+
+export const modulesForGuestAccess = modulesForFreeAccess;
+
+export function api570WorkspacesForTier<T extends { id: string }>(workspaces: readonly T[], tier: AccessTier): T[] {
+  return tier === "full" ? [...workspaces] : workspaces.filter((workspace) => workspace.id === FREE_API570_WORKSPACE_ID);
 }

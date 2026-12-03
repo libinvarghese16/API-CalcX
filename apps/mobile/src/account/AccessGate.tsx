@@ -8,6 +8,7 @@ import {
   Wrench,
 } from "lucide-react";
 import type { AuthenticationSession } from "./use-auth-session.ts";
+import { EmailPasswordForm } from "./EmailPasswordForm.tsx";
 
 interface AccessGateProps {
   authentication: AuthenticationSession;
@@ -28,7 +29,7 @@ export function AccessGate({ authentication, onContinueAsGuest }: AccessGateProp
           <span className="access-gate-icon"><LockKeyhole size={24} /></span>
           <p className="eyebrow">Account access</p>
           <h1 id="access-gate-title">Sign in to continue.</h1>
-          <p>Use one secure account for the complete calculator library, project records, reports, and account settings.</p>
+          <p>Sign in with Google or your email. Saved projects follow your account to any device once full access is active.</p>
         </div>
 
         <div className="access-gate-providers">
@@ -42,6 +43,9 @@ export function AccessGate({ authentication, onContinueAsGuest }: AccessGateProp
           </button>
         </div>
 
+        <div className="access-gate-divider"><span>or use email</span></div>
+        <EmailPasswordForm authentication={authentication} />
+
         {!authentication.ready ? <div className="access-gate-status"><LoaderCircle className="spin" size={18} /><span>Preparing secure sign-in…</span></div> : null}
         {!authentication.configured ? <div className="access-gate-status is-warning"><ShieldCheck size={18} /><span>Account providers are not configured in this build.</span></div> : null}
         {authentication.error ? <div className="access-gate-status is-error"><LockKeyhole size={18} /><span>{authentication.error}</span></div> : null}
@@ -50,7 +54,7 @@ export function AccessGate({ authentication, onContinueAsGuest }: AccessGateProp
 
         <button className="access-gate-guest" onClick={() => { authentication.clearError(); onContinueAsGuest(); }} disabled={!authentication.ready || authenticationBusy}>
           <span className="access-gate-guest-icon"><Wrench size={20} /></span>
-          <span><strong>Continue without sign in</strong><small>Access API 570 Piping Systems only</small></span>
+          <span><strong>Continue without sign in</strong><small>Piping calculator only · nothing is saved</small></span>
           <ArrowRight size={18} />
         </button>
       </section>

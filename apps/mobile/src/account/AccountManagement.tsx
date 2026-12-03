@@ -52,10 +52,10 @@ export function AccountManagement({ user }: { user: AuthenticationUser | null })
     {!open ? <><p>Grant or revoke account and paid access. Your 4-digit security PIN is required each time.</p><button className="primary-button" onClick={() => setOpen(true)}>Open account management</button></> : <>
       <button className="secondary-button" disabled={busy} onClick={close}>Lock and close</button>
       {!session ? <OwnerPinForm purpose="management" onUnlocked={value => { setSession(value); void load(value); }} /> : <>
-        <p>Unlock lasts 15 minutes. Paid access changes are manual grants or revocations, not payments or refunds.</p>
+        <p>Unlock lasts 15 minutes. "Grant paid access" opens every calculator and online project saving for that account; "Revoke paid access" returns it to the free Piping calculator. These are manual grants, not payments or refunds.</p>
         <form className="admin-search" onSubmit={event => { event.preventDefault(); void load(session); }}><label className="field"><span>Find account by exact email</span><input type="email" value={email} onChange={event => setEmail(event.target.value)} /></label><button className="secondary-button" disabled={busy}>Search / refresh</button></form>
         <div className="admin-user-list">{users.map(account => <article className="admin-user-card" key={account.uid}>
-          <h3>{account.name || account.email || "Unnamed account"}</h3><p>{account.email}</p><p>{account.disabled ? "Disabled" : "Enabled"} · {account.paidAccess === null ? "Existing access (no manual override)" : account.paidAccess ? "Paid access granted" : "Paid access revoked"}</p>
+          <h3>{account.name || account.email || "Unnamed account"}</h3><p>{account.email}</p><p>{account.disabled ? "Disabled" : "Enabled"} · {account.paidAccess === true ? "Full access granted" : account.paidAccess === false ? "Free plan (access revoked)" : "Free plan"}</p>
           {account.uid !== user?.uid && <div className="admin-user-actions">{([
             [account.disabled ? "enable" : "disable", account.disabled ? "Enable account" : "Disable account"],
             ["revoke-sessions", "Sign out all devices"], ["grant-paid", "Grant paid access"], ["revoke-paid", "Revoke paid access"],

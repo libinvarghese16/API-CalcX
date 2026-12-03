@@ -148,7 +148,7 @@ function DerivedYearsInput({ label, mode, value, help, onChange, onModeChange }:
   );
 }
 
-export function Api570PipingCalculator({ onBack, onNeedProject, notify, projects, initialCalculation, onSave, onReview, onApprove }: {
+export function Api570PipingCalculator({ onBack, onNeedProject, notify, projects, initialCalculation, onSave, onReview, onApprove, canSave = true }: {
   onBack: () => void;
   onNeedProject: () => void;
   notify: (message: string) => void;
@@ -157,6 +157,8 @@ export function Api570PipingCalculator({ onBack, onNeedProject, notify, projects
   onSave: (input: SaveApi570CalculationInput) => SavedApi570Calculation;
   onReview: (input: ReviewApi570CalculationInput) => SavedApi570Calculation;
   onApprove: (input: ApproveApi570CalculationInput) => SavedApi570Calculation;
+  /** Free tier: calculate only; saving to projects needs full access. */
+  canSave?: boolean;
 }) {
   const initialInputs = initialCalculation?.inputs.calculatorId === "piping" ? initialCalculation.inputs : undefined;
   const [repairAdditions, setRepairAdditions] = useState<RemainingLifeAdditionsState>(() => initialInputs?.repairAdditions ?? {});
@@ -340,7 +342,7 @@ export function Api570PipingCalculator({ onBack, onNeedProject, notify, projects
         <button className="back-button" onClick={onBack}><ArrowLeft size={16} /> API 570 library</button>
         <div className="calculator-heading-row">
           <div><p className="eyebrow">API 570 · Piping systems</p><h1>Individual piping calculator</h1><p>Pressure thickness, MAWP, corrosion rate, remaining life and future-service projection.</p></div>
-          <div className="calculator-actions"><span className="save-state-badge"><CircleCheck size={14} /> Original-web parity</span><Api570PipingRecordWorkflow projects={projects} record={initialCalculation} inputSnapshot={inputSnapshot} result={result} onSave={onSave} onReview={onReview} onApprove={onApprove} onNeedProject={onNeedProject} notify={notify} /><button className="secondary-button" onClick={reset}><RotateCcw size={16} /> Reset</button></div>
+          <div className="calculator-actions"><span className="save-state-badge"><CircleCheck size={14} /> Original-web parity</span>{canSave ? <Api570PipingRecordWorkflow projects={projects} record={initialCalculation} inputSnapshot={inputSnapshot} result={result} onSave={onSave} onReview={onReview} onApprove={onApprove} onNeedProject={onNeedProject} notify={notify} /> : <span className="free-tier-note"><Info size={15} /> Saving to projects needs full access.</span>}<button className="secondary-button" onClick={reset}><RotateCcw size={16} /> Reset</button></div>
         </div>
         <div className="step-line" aria-label="Calculation workflow"><button className="complete"><b>1</b> Basis</button><i /><button className="complete"><b>2</b> Inputs</button><i /><button className="active"><b>3</b> Results</button></div>
       </header>

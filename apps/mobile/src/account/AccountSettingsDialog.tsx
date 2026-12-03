@@ -18,6 +18,7 @@ import {
 } from "lucide-react";
 import type { AuthenticationSession } from "./use-auth-session.ts";
 import { authenticationProviderLabel, authenticationUserInitials } from "./auth-model.ts";
+import { EmailPasswordForm } from "./EmailPasswordForm.tsx";
 
 export type AccountDialog = "sign-in" | "units" | "restore-purchase" | "privacy";
 export type AppearanceTheme = "light" | "dark";
@@ -64,15 +65,17 @@ export function AccountSettingsDialog({ dialog, theme, preferredUnitSystem, proj
               <span><small>Signed in with {authenticationProviderLabel(authentication.user.providerId)}</small><strong>{authentication.user.displayName || authentication.user.email || "API Calc Pro account"}</strong>{authentication.user.email ? <em>{authentication.user.email}</em> : null}</span>
               <BadgeCheck size={21} />
             </div>
-            <p className="dialog-intro authenticated-intro">Your identity is connected. Calculations and project records remain on this device until cloud synchronization is separately enabled.</p>
+            <p className="dialog-intro authenticated-intro">Your identity is connected. With full access, projects are saved on this device and online to this account.</p>
+            {authentication.user.providerId === "password" && !authentication.user.emailVerified ? <div className="account-inline-note"><Mail size={18} /><p>Your email is not verified yet. <button type="button" className="text-button" disabled={authenticationBusy} onClick={() => void authentication.resendVerification()}>Resend verification email</button> · <button type="button" className="text-button" onClick={() => void authentication.refreshUser()}>I have verified</button></p></div> : null}
             {authentication.error ? <div className="account-inline-note is-error"><LockKeyhole size={18} /><p>{authentication.error}</p></div> : null}
             <div className="modal-actions"><button className="secondary-button" onClick={closeDialog}>Close</button><button className="danger-outline-button" onClick={() => void authentication.signOut()} disabled={authenticationBusy}><LogOut size={17} /> {authentication.busyProvider === "sign-out" ? "Signing out…" : "Sign out"}</button></div>
           </> : <>
-            <p className="dialog-intro">Use Google or Apple to keep one secure identity across the web, Android, and iOS applications. Local calculations remain available without an account.</p>
+            <p className="dialog-intro">Use Google, Apple, or your email to keep one secure identity across the web, Android, and iOS applications.</p>
             <div className="provider-list">
               <button onClick={() => void authentication.signIn("google")} disabled={!authentication.ready || authenticationBusy}><span><Mail size={19} /><strong>{authentication.busyProvider === "google" ? "Connecting to Google…" : "Continue with Google"}</strong></span><small>{authentication.configured ? "Secure OAuth" : "Configuration required"}</small>{authentication.busyProvider === "google" ? <LoaderCircle className="spin" size={17} /> : null}</button>
               <button onClick={() => void authentication.signIn("apple")} disabled={!authentication.ready || authenticationBusy}><span><Fingerprint size={19} /><strong>{authentication.busyProvider === "apple" ? "Connecting to Apple…" : "Continue with Apple"}</strong></span><small>{authentication.configured ? "Secure OAuth" : "Configuration required"}</small>{authentication.busyProvider === "apple" ? <LoaderCircle className="spin" size={17} /> : null}</button>
             </div>
+            <EmailPasswordForm authentication={authentication} />
             {!authentication.configured ? <div className="account-configuration-note"><LockKeyhole size={18} /><span><strong>Provider connection pending</strong><small>Add this app's Firebase configuration and enable Google and Apple before testing sign-in.</small></span></div> : null}
             {authentication.error ? <div className="account-inline-note is-error"><LockKeyhole size={18} /><p>{authentication.error}</p></div> : null}
             <div className="modal-actions"><button className="secondary-button" onClick={closeDialog}>Continue without account</button></div>
