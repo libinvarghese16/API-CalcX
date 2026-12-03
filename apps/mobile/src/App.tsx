@@ -45,6 +45,7 @@ import { API510_CALCULATORS, api510CalculatorFor, filterApi510Calculators } from
 import { API570_MOBILE_MODULE, filterApi570MobileWorkspaces } from "./calculators/api570-mobile-scope.ts";
 import { API653_MOBILE_MODULE, filterApi653MobileWorkspaces } from "./calculators/api653-mobile-scope.ts";
 import { formatDisplayNumber } from "./display-precision.ts";
+import { firstNameFor, greetingTitle, localMomentLabel } from "./home-greeting.ts";
 import { FieldHelpDialog } from "./help/FieldHelpDialog.tsx";
 import type { FieldHelpContent } from "./help/FieldHelpDialog.tsx";
 import { createCalculationFingerprint } from "./local-data/calculation-workflow.ts";
@@ -232,7 +233,7 @@ const pageTitles: Record<NavigationPage, { eyebrow: string; title: string; descr
   reference: { eyebrow: "Technical reference", title: "Reference", description: "Equipment damage and repair guidance." },
   home: {
     eyebrow: "Engineering workspace",
-    title: "Good morning, Libin.",
+    title: "Welcome.",
     description: "Continue an assessment or start a controlled calculation.",
   },
   calculators: {
@@ -270,6 +271,12 @@ function App() {
   }, [accountUid]);
   const projectRepository = useMemo(() => new LocalProjectRepository(accountStorage), [accountStorage]);
   const [syncStatus, setSyncStatus] = useState<{ status: CloudSyncStatus; message?: string }>({ status: "off" });
+  // Drives the home greeting (time of day, local time); refreshed every minute.
+  const [clock, setClock] = useState(() => new Date());
+  useEffect(() => {
+    const timer = window.setInterval(() => setClock(new Date()), 60000);
+    return () => window.clearInterval(timer);
+  }, []);
   const [page, setPage] = useState<Page>("home");
   const [guestAccess, setGuestAccess] = useState(false);
   const [projects, setProjects] = useState<LocalProject[]>(() => projectRepository.listProjects());
@@ -559,13 +566,18 @@ function App() {
     return result;
   };
   const defaultTitle = page === "calculator" || page === "api570-piping" || page === "api570-tube" || page === "api570-header" || page === "api570-support" || page === "api570-pressure-design" || page === "api570-valve-fittings" || page === "api570-hydro-test" || page === "api570-flange-hydro-test" || page === "api570-pneumatic-test" || page === "api570-fillet-weld" || page === "api570-tension-test" || page === "api570-soil-resistivity" || page === "api653-bottom" || page === "api653-annular" || page === "api653-shell" || page === "api653-nozzles" || page === "api653-roof" || page === "api653-other-4-3-2" || page === "api571-damage-mechanisms" ? null : pageTitles[page];
-  const title = freeTier && page === "calculators" ? {
+  const homeTitle = page === "home" ? {
+    eyebrow: localMomentLabel(clock, Intl.DateTimeFormat().resolvedOptions().timeZone),
+    title: greetingTitle(clock, firstNameFor(authentication.user)),
+    description: "Continue an assessment or start a controlled calculation.",
+  } : null;
+  const title = homeTitle ?? (freeTier && page === "calculators" ? {
     eyebrow: isGuestAccess ? "Guest access · API 570" : "Free plan · API 570",
     title: "Piping calculator.",
     description: isGuestAccess
       ? "Use the API 570 Piping calculator without an account. Sign in, and get full access, for every calculator and saved projects."
       : "Your account can use the API 570 Piping calculator. All calculators and saved projects open once full access is granted.",
-  } : defaultTitle;
+  } : defaultTitle);
 
   return (
     <AccountSecurityGate key={authentication.user?.uid ?? "signed-out"} authentication={authentication} access={accountAccess}><div className="app-shell" onClickCapture={openFieldHelp}>
@@ -641,6 +653,7 @@ function App() {
         {page === "calculator" ? (
           <CalculatorPreview
             key={activeCalculation?.id ?? `new-${newCalculationComponent}`}
+            defaultPreparedBy={authentication.user?.displayName?.trim() || authentication.user?.email || ""}
             onBack={() => navigate("calculators")}
             onNeedProject={() => navigate("projects")}
             notify={showPrototypeNotice}
@@ -1172,7 +1185,7 @@ function SummaryCard({ icon: Icon, label, value, note }: { icon: LucideIcon; lab
   return <article className="summary-card"><div className="summary-icon"><Icon size={20} /></div><div><span>{label}</span><strong>{value}</strong><small>{note}</small></div></article>;
 }
 
-function CalculatorPreview({ onBack, onNeedProject, notify, projects, initialCalculation, initialComponent, onSave, onReview, onApprove }: {
+function CalculatorPreview({ onBack, onNeedProject, notify, projects, initialCalculation, initialComponent, onSave, onReview, onApprove, defaultPreparedBy = "" }: {
   onBack: () => void;
   onNeedProject: () => void;
   notify: (message: string) => void;
@@ -1182,6 +1195,8 @@ function CalculatorPreview({ onBack, onNeedProject, notify, projects, initialCal
   onSave: (input: SaveCalculationInput) => SavedApi510Calculation;
   onReview: (input: ReviewCalculationInput) => SavedApi510Calculation;
   onApprove: (input: ApproveCalculationInput) => SavedApi510Calculation;
+  /** New records start with the signed-in person's name; saved records keep their own. */
+  defaultPreparedBy?: string;
 }) {
   const { currentYear, currentMonth } = useCurrentMonth();
   const initialInputs = initialCalculation?.inputs;
@@ -1239,7 +1254,7 @@ function CalculatorPreview({ onBack, onNeedProject, notify, projects, initialCal
   const [calculationTitle, setCalculationTitle] = useState(initialCalculation?.title ?? "API 510 assessment");
   const [recordStatus, setRecordStatus] = useState<CalculationWorkflowStatus>(initialCalculation?.status ?? "draft");
   const [workflow, setWorkflow] = useState<CalculationWorkflow | undefined>(initialCalculation?.workflow);
-  const [preparedBy, setPreparedBy] = useState(initialCalculation?.workflow.preparedBy ?? "Libin Varghese");
+  const [preparedBy, setPreparedBy] = useState(initialCalculation?.workflow.preparedBy ?? defaultPreparedBy);
   const [lastSavedFingerprint, setLastSavedFingerprint] = useState<string | null>(null);
   const [autosaveState, setAutosaveState] = useState<"idle" | "saving" | "saved" | "error">(initialCalculation ? "saved" : "idle");
   const [savedUpdatedAt, setSavedUpdatedAt] = useState(initialCalculation?.updatedAt);
