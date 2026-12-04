@@ -9,6 +9,7 @@ import {
 } from "@api-calc-pro/calc-engine";
 import type { Api570SoilResistivityInputSI, EngineeringUnit, EngineeringUnitOption, UnitSystem } from "@api-calc-pro/calc-engine";
 import { ArrowLeft, CircleCheck, Gauge, Info, RotateCcw, ShieldCheck, TriangleAlert, Wrench } from "lucide-react";
+import { ExcelDownloadButton } from "../excel/ExcelDownloadButton.tsx";
 import { formatDisplayNumber } from "../display-precision.ts";
 import { Api570RecordWorkflow } from "./Api570PipingRecordWorkflow.tsx";
 import type { Api570CalculatorWorkflowProps, Api570WorkflowReportDefinition } from "./Api570PipingRecordWorkflow.tsx";
@@ -107,7 +108,7 @@ export function Api570SoilResistivityCalculator({ onBack, onNeedProject, notify,
           <div className="calculator-actions">
             <span className="save-state-badge"><CircleCheck size={14} /> Original-web parity</span>
             <Api570RecordWorkflow calculatorId="soil-resistivity" calculatorLabel="Soil Resistivity" defaultAssetTag="SR-101" defaultAssetName="Four-pin soil survey" defaultTitle="API 570 soil resistivity assessment" reportDefinition={reportDefinition} projects={projects} record={initialCalculation} inputSnapshot={inputSnapshot} result={result} onSave={onSave} onReview={onReview} onApprove={onApprove} onNeedProject={onNeedProject} notify={notify} />
-            <button className="secondary-button" onClick={reset}><RotateCcw size={16} /> Reset</button>
+            <ExcelDownloadButton spec="soilResistivitySpec" label="API 570 Soil Resistivity" snapshot={inputSnapshot} result={result} unitSystem={unitSystem} record={initialCalculation} notify={notify} /><button className="secondary-button" onClick={reset}><RotateCcw size={16} /> Reset</button>
           </div>
         </div>
         <div className="step-line" aria-label="Calculation workflow"><button className="complete"><b>1</b> Basis</button><i /><button className="complete"><b>2</b> Field data</button><i /><button className="active"><b>3</b> Result</button></div>

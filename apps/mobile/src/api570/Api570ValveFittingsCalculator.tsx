@@ -22,6 +22,7 @@ import type {
   UnitSystem,
 } from "@api-calc-pro/calc-engine";
 import { ArrowLeft, CircleCheck, Gauge, Info, RotateCcw, ShieldCheck, TriangleAlert, Wrench } from "lucide-react";
+import { ExcelDownloadButton } from "../excel/ExcelDownloadButton.tsx";
 import { formatDisplayNumber } from "../display-precision.ts";
 import { Api570RecordWorkflow } from "./Api570PipingRecordWorkflow.tsx";
 import { Api570MaterialStressFields } from "./Api570MaterialStressFields.tsx";
@@ -191,7 +192,7 @@ export function Api570ValveFittingsCalculator({ onBack, onNeedProject, notify, p
           <div className="calculator-actions">
             <span className="save-state-badge"><CircleCheck size={14} /> Original-web parity</span>
             <Api570RecordWorkflow calculatorId="valve-fittings" calculatorLabel="Valve and Fittings" defaultAssetTag="VLV-101" defaultAssetName="Valve or flanged fitting" defaultTitle="API 570 valve and fittings assessment" reportDefinition={reportDefinition} projects={projects} record={initialCalculation} inputSnapshot={inputSnapshot} result={result} onSave={onSave} onReview={onReview} onApprove={onApprove} onNeedProject={onNeedProject} notify={notify} />
-            <button className="secondary-button" onClick={reset}><RotateCcw size={16} /> Reset</button>
+            <ExcelDownloadButton spec="valveFittingsSpec" label="API 570 Valves and Fittings" snapshot={inputSnapshot} result={result} unitSystem={unitSystem} record={initialCalculation} notify={notify} /><button className="secondary-button" onClick={reset}><RotateCcw size={16} /> Reset</button>
           </div>
         </div>
         <div className="step-line" aria-label="Calculation workflow">

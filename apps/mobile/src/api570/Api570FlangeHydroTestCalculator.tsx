@@ -14,6 +14,7 @@ import type {
   UnitSystem,
 } from "@api-calc-pro/calc-engine";
 import { ArrowLeft, CircleCheck, Clock3, Gauge, Info, RotateCcw, ShieldCheck, TriangleAlert, Wrench } from "lucide-react";
+import { ExcelDownloadButton } from "../excel/ExcelDownloadButton.tsx";
 import { formatDisplayNumber } from "../display-precision.ts";
 import { Api570RecordWorkflow } from "./Api570PipingRecordWorkflow.tsx";
 import type { Api570CalculatorWorkflowProps, Api570WorkflowReportDefinition } from "./Api570PipingRecordWorkflow.tsx";
@@ -141,7 +142,7 @@ export function Api570FlangeHydroTestCalculator({ onBack, onNeedProject, notify,
           <div className="calculator-actions">
             <span className="save-state-badge"><CircleCheck size={14} /> Original-web parity</span>
             <Api570RecordWorkflow calculatorId="flange-hydro-test" calculatorLabel="Flange Hydro Test" defaultAssetTag="FLG-101-HT" defaultAssetName="Flanged piping component" defaultTitle="API 570 flange hydro test assessment" reportDefinition={reportDefinition} projects={projects} record={initialCalculation} inputSnapshot={inputSnapshot} result={result} onSave={onSave} onReview={onReview} onApprove={onApprove} onNeedProject={onNeedProject} notify={notify} />
-            <button className="secondary-button" onClick={reset}><RotateCcw size={16} /> Reset</button>
+            <ExcelDownloadButton spec="flangeHydroTestSpec" label="API 570 Flange Hydro Test" snapshot={inputSnapshot} result={result} unitSystem={unitSystem} record={initialCalculation} notify={notify} /><button className="secondary-button" onClick={reset}><RotateCcw size={16} /> Reset</button>
           </div>
         </div>
         <div className="step-line" aria-label="Calculation workflow">

@@ -11,6 +11,7 @@ import {
 } from "@api-calc-pro/calc-engine";
 import type { Api570PneumaticTestCode, Api570PneumaticTestInputSI, EngineeringUnit, UnitSystem } from "@api-calc-pro/calc-engine";
 import { ArrowLeft, CircleCheck, Gauge, Info, RotateCcw, ShieldCheck, TriangleAlert, Wrench } from "lucide-react";
+import { ExcelDownloadButton } from "../excel/ExcelDownloadButton.tsx";
 import { formatDisplayNumber } from "../display-precision.ts";
 import { Api570RecordWorkflow } from "./Api570PipingRecordWorkflow.tsx";
 import type { Api570CalculatorWorkflowProps, Api570WorkflowReportDefinition } from "./Api570PipingRecordWorkflow.tsx";
@@ -91,7 +92,7 @@ export function Api570PneumaticTestCalculator({ onBack, onNeedProject, notify, p
           <div className="calculator-actions">
             <span className="save-state-badge"><CircleCheck size={14} /> Original-web parity</span>
             <Api570RecordWorkflow calculatorId="pneumatic-test" calculatorLabel="Pneumatic Test" defaultAssetTag="P-101-PT" defaultAssetName="Piping pneumatic test" defaultTitle="API 570 pneumatic test assessment" reportDefinition={reportDefinition} projects={projects} record={initialCalculation} inputSnapshot={inputSnapshot} result={result} onSave={onSave} onReview={onReview} onApprove={onApprove} onNeedProject={onNeedProject} notify={notify} />
-            <button className="secondary-button" onClick={reset}><RotateCcw size={16} /> Reset</button>
+            <ExcelDownloadButton spec="pneumaticTestSpec" label="API 570 Pneumatic Test" snapshot={inputSnapshot} result={result} unitSystem={unitSystem} record={initialCalculation} notify={notify} /><button className="secondary-button" onClick={reset}><RotateCcw size={16} /> Reset</button>
           </div>
         </div>
         <div className="step-line" aria-label="Calculation workflow">

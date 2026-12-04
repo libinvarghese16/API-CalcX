@@ -84,7 +84,7 @@ test("every piping code routes to the same equation family as the app", () => {
 
 test("the Piping calculator and project page offer the Excel download", () => {
   assert.match(readFileSync(resolve(directory, "../src/api570/Api570PipingCalculator.tsx"), "utf8"), /Download Excel/);
-  assert.match(readFileSync(resolve(directory, "../src/projects/ProjectsPage.tsx"), "utf8"), /downloadPipingExcel/);
+  assert.match(readFileSync(resolve(directory, "../src/projects/ProjectsPage.tsx"), "utf8"), /downloadApi570ProjectExcel/);
 });
 
 test("piping export takes t act as the minimum of readings A–D", async () => {
@@ -95,4 +95,35 @@ test("piping export takes t act as the minimum of readings A–D", async () => {
   const ref = (key: string) => `${key}9`;
   assert.equal(columns[4]!.formula!(ref), "MIN(rA9,rB9,rC9,rD9)");
   assert.deepEqual(readingValues(12.5), { cml: null, rA: 12.5, rB: null, rC: null, rD: null, tact: 12.5 });
+});
+
+test("every API 570 tool has an Excel definition, a download button and a project sheet", async () => {
+  const { API570_TOOL_SPECS } = await import("../src/excel/api570-tools-excel.ts");
+  const { API570_EXCEL_CALCULATOR_IDS } = await import("../src/excel/excel-calculators.ts");
+  assert.deepEqual(["piping", ...API570_TOOL_SPECS.map((spec) => spec.id.replace("api570:", ""))], [...API570_EXCEL_CALCULATOR_IDS]);
+  const directory = dirname(fileURLToPath(import.meta.url));
+  for (const name of ["Tube", "Header", "PressureDesign", "ValveFittings", "HydroTest", "FlangeHydroTest", "PneumaticTest", "FilletWeld", "TensionTest", "SoilResistivity"]) {
+    const source = readFileSync(resolve(directory, `../src/api570/Api570${name}Calculator.tsx`), "utf8");
+    assert.match(source, /<ExcelDownloadButton spec="[a-zA-Z]+Spec"/, name);
+  }
+});
+
+test("tool sheets: formulas on the first row only, readings A–D for Tube and Header only", async () => {
+  const { API570_TOOL_SPECS, tubeSpec } = await import("../src/excel/api570-tools-excel.ts");
+  const { specTable } = await import("../src/excel/calculator-spec.ts");
+  const { addTableSheet, createWorkbook, FIRST_DATA_ROW } = await import("../src/excel/excel-sheet.ts");
+  for (const spec of API570_TOOL_SPECS) {
+    const keys = spec.columns("metric", undefined).map((column) => column.key);
+    assert.equal(keys.includes("rA") && keys.includes("rD") && keys.includes("cml"), spec.id === "api570:tube" || spec.id === "api570:header", spec.id);
+    assert.equal(new Set(keys).size, keys.length, `${spec.id} has duplicate column keys`);
+  }
+  const { calculateApi570Tube } = await import("@api-calc-pro/calc-engine");
+  const input = { outsideDiameterMm: 50.8, designPressureMpa: 10, allowableStressMpa: 118, endCondition: "welded" as const, originalThicknessMm: 4, previousThicknessMm: 3.6, actualThicknessMm: 3.3, yearsInService: 12, yearsSincePreviousInspection: 4, nextInspectionYears: 5 };
+  const entry = { equipment: "HRSG", component: "Tube", date: new Date(), asOf: { year: 2026, month: 12 }, snapshot: { unitSystem: "metric", fields: {}, engineInput: input, serviceYearsMode: "manual", inspectionYearsMode: "manual" }, result: calculateApi570Tube(input) };
+  const table = specTable(tubeSpec as never, [entry, entry] as never, "metric", "Test");
+  const { excel, workbook } = await createWorkbook();
+  const sheet = addTableSheet(excel, workbook, table);
+  const tactColumn = table.columns.findIndex((column) => column.key === "tact") + 1;
+  assert.match(String((sheet.getCell(FIRST_DATA_ROW, tactColumn).value as { formula: string }).formula), /^MIN\(/);
+  assert.equal(sheet.getCell(FIRST_DATA_ROW + 1, tactColumn).value, 3.3);
 });

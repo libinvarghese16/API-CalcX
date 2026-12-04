@@ -17,8 +17,8 @@ import {
   X,
 } from "lucide-react";
 
-import type { Api570CalculatorId, Api570PipingInputSnapshot, Api653CalculatorId, CreateProjectInput, LocalProject, SavedApi510Calculation, SavedApi570Calculation, SavedApi653Calculation } from "../local-data/models.ts";
-import type { Api570PipingResultSI } from "@api-calc-pro/calc-engine";
+import type { Api570CalculatorId, Api653CalculatorId, CreateProjectInput, LocalProject, SavedApi510Calculation, SavedApi570Calculation, SavedApi653Calculation } from "../local-data/models.ts";
+import { API570_EXCEL_CALCULATOR_IDS } from "../excel/excel-calculators.ts";
 
 interface ProjectsPageProps {
   projects: LocalProject[];
@@ -238,25 +238,13 @@ function ProjectWorkspace({ project, onOpenCalculation, onOpenApi570Calculation,
   onStartApi653Calculation: () => void;
   onExportProject: (projectId: string) => void;
 }) {
-  const pipingRecords = project.api570Calculations.filter((calculation) => calculation.calculatorId === "piping").slice().sort((left, right) => right.updatedAt.localeCompare(left.updatedAt));
+  const excelRecords = project.api570Calculations.filter((calculation) => (API570_EXCEL_CALCULATOR_IDS as readonly string[]).includes(calculation.calculatorId));
   const [excelState, setExcelState] = useState<{ busy: boolean; error: string }>({ busy: false, error: "" });
   const downloadExcel = async () => {
     setExcelState({ busy: true, error: "" });
     try {
-      const { downloadPipingExcel } = await import("../excel/excel-download.ts");
-      const entries = pipingRecords.map((calculation) => {
-        const saved = new Date(calculation.updatedAt);
-        return {
-          equipment: [calculation.assetTag, calculation.assetName].filter(Boolean).join(" · "),
-          component: calculation.title,
-          date: saved,
-          asOf: { year: saved.getFullYear(), month: saved.getMonth() + 1 },
-          snapshot: calculation.inputs as Api570PipingInputSnapshot,
-          result: calculation.result as Api570PipingResultSI,
-        };
-      });
-      const system = (pipingRecords[0]?.inputs as Api570PipingInputSnapshot | undefined)?.unitSystem ?? "metric";
-      await downloadPipingExcel(entries, system, `Project: ${project.name}`, `ApicalCX ${project.name} API 570 Piping`);
+      const { downloadApi570ProjectExcel } = await import("../excel/excel-download.ts");
+      await downloadApi570ProjectExcel(excelRecords, project.name);
       setExcelState({ busy: false, error: "" });
     } catch (error) {
       setExcelState({ busy: false, error: error instanceof Error ? error.message : "The Excel file could not be created." });
@@ -266,7 +254,7 @@ function ProjectWorkspace({ project, onOpenCalculation, onOpenApi570Calculation,
     <div className="project-workspace">
       <div className="project-record-header">
         <div><span>{project.client || "No client recorded"}</span><strong>{project.site || "No site recorded"}</strong><small>Updated {formatUpdated(project.updatedAt)}</small></div>
-        <div>{pipingRecords.length ? <button className="secondary-button" disabled={excelState.busy} onClick={() => void downloadExcel()} title="API 570 Piping calculations: first row with live formulas, the rest as saved results"><FileSpreadsheet size={16} /> {excelState.busy ? "Preparing…" : "Download Excel"}</button> : null}<button className="secondary-button" onClick={() => onExportProject(project.id)}><Download size={16} /> Export JSON</button><button className="secondary-button" onClick={() => onArchiveProject(project.id, project.status !== "archived")}><Archive size={16} /> {project.status === "archived" ? "Restore" : "Archive"}</button><button className="danger-button" onClick={onDeleteProject}><Trash2 size={16} /> Delete</button></div>
+        <div>{excelRecords.length ? <button className="secondary-button" disabled={excelState.busy} onClick={() => void downloadExcel()} title="API 570 calculations, one sheet per calculator: first row with live formulas, the rest as saved results"><FileSpreadsheet size={16} /> {excelState.busy ? "Preparing…" : "Download Excel"}</button> : null}<button className="secondary-button" onClick={() => onExportProject(project.id)}><Download size={16} /> Export JSON</button><button className="secondary-button" onClick={() => onArchiveProject(project.id, project.status !== "archived")}><Archive size={16} /> {project.status === "archived" ? "Restore" : "Archive"}</button><button className="danger-button" onClick={onDeleteProject}><Trash2 size={16} /> Delete</button></div>
       </div>
       {excelState.error ? <p className="email-auth-message is-error" role="alert">{excelState.error}</p> : null}
       {project.description ? <p className="project-description">{project.description}</p> : null}
