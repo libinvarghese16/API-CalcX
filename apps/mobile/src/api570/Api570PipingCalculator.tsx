@@ -29,7 +29,7 @@ import type {
   EngineeringUnitOption,
   UnitSystem,
 } from "@api-calc-pro/calc-engine";
-import { ArrowLeft, CircleCheck, Gauge, Info, RotateCcw, ShieldCheck, TriangleAlert, Wrench } from "lucide-react";
+import { ArrowLeft, CircleCheck, FileSpreadsheet, Gauge, Info, RotateCcw, ShieldCheck, TriangleAlert, Wrench } from "lucide-react";
 import { formatDisplayNumber } from "../display-precision.ts";
 import { Api570PipingRecordWorkflow } from "./Api570PipingRecordWorkflow.tsx";
 import { Api570MaterialStressFields } from "./Api570MaterialStressFields.tsx";
@@ -170,6 +170,7 @@ export function Api570PipingCalculator({ onBack, onNeedProject, notify, projects
   const [stressMode, setStressMode] = useState<AutomaticValueMode>(initialInputs?.stressMode ?? "auto");
   const [pipingCode, setPipingCode] = useState<Api570PipingCode>(initialInputs?.pipingCode ?? "b31.3");
   const { currentYear, currentMonth } = useCurrentMonth();
+  const [excelBusy, setExcelBusy] = useState(false);
   const [buildMonth, setBuildMonth] = useState(initialInputs?.buildMonth ?? "");
   const [previousInspectionMonth, setPreviousInspectionMonth] = useState(initialInputs?.previousInspectionMonth ?? "");
   const [buildYear, setBuildYear] = useState(initialInputs?.buildYear ?? "2006");
@@ -336,13 +337,33 @@ export function Api570PipingCalculator({ onBack, onNeedProject, notify, projects
   const showW = mode === "b31.1" || mode === "b31.3";
   const showPipelineFactors = mode === "b31.8" || mode === "b31.12-pl";
 
+  const downloadExcel = async () => {
+    setExcelBusy(true);
+    try {
+      const { downloadPipingExcel } = await import("../excel/excel-download.ts");
+      const equipment = [initialCalculation?.assetTag, initialCalculation?.assetName].filter(Boolean).join(" · ");
+      await downloadPipingExcel([{
+        equipment,
+        component: initialCalculation?.title ?? "",
+        date: new Date(),
+        asOf: { year: currentYear, month: currentMonth },
+        snapshot: inputSnapshot,
+        result,
+      }], unitSystem, initialCalculation ? `Calculation: ${initialCalculation.title}` : "Single calculation", `ApicalCX API 570 Piping ${equipment || new Date().toISOString().slice(0, 10)}`);
+    } catch (downloadError) {
+      notify(downloadError instanceof Error ? downloadError.message : "The Excel file could not be created.");
+    } finally {
+      setExcelBusy(false);
+    }
+  };
+
   return (
     <div className="calculator-page api570-piping-page">
       <header className="calculator-header">
         <button className="back-button" onClick={onBack}><ArrowLeft size={16} /> API 570 library</button>
         <div className="calculator-heading-row">
           <div><p className="eyebrow">API 570 · Piping systems</p><h1>Individual piping calculator</h1><p>Pressure thickness, MAWP, corrosion rate, remaining life and future-service projection.</p></div>
-          <div className="calculator-actions"><span className="save-state-badge"><CircleCheck size={14} /> Original-web parity</span>{canSave ? <Api570PipingRecordWorkflow projects={projects} record={initialCalculation} inputSnapshot={inputSnapshot} result={result} onSave={onSave} onReview={onReview} onApprove={onApprove} onNeedProject={onNeedProject} notify={notify} /> : <span className="free-tier-note"><Info size={15} /> Saving to projects needs full access.</span>}<button className="secondary-button" onClick={reset}><RotateCcw size={16} /> Reset</button></div>
+          <div className="calculator-actions"><span className="save-state-badge"><CircleCheck size={14} /> Original-web parity</span>{canSave ? <Api570PipingRecordWorkflow projects={projects} record={initialCalculation} inputSnapshot={inputSnapshot} result={result} onSave={onSave} onReview={onReview} onApprove={onApprove} onNeedProject={onNeedProject} notify={notify} /> : <span className="free-tier-note"><Info size={15} /> Saving to projects needs full access.</span>}<button className="secondary-button" disabled={excelBusy} onClick={() => void downloadExcel()}><FileSpreadsheet size={16} /> {excelBusy ? "Preparing…" : "Download Excel"}</button><button className="secondary-button" onClick={reset}><RotateCcw size={16} /> Reset</button></div>
         </div>
         <div className="step-line" aria-label="Calculation workflow"><button className="complete"><b>1</b> Basis</button><i /><button className="complete"><b>2</b> Inputs</button><i /><button className="active"><b>3</b> Results</button></div>
       </header>

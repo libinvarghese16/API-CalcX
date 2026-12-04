@@ -7,6 +7,7 @@ import {
   CloudOff,
   Copy,
   Download,
+  FileSpreadsheet,
   FileText,
   FolderOpen,
   MoreHorizontal,
@@ -16,7 +17,8 @@ import {
   X,
 } from "lucide-react";
 
-import type { Api570CalculatorId, Api653CalculatorId, CreateProjectInput, LocalProject, SavedApi510Calculation, SavedApi570Calculation, SavedApi653Calculation } from "../local-data/models.ts";
+import type { Api570CalculatorId, Api570PipingInputSnapshot, Api653CalculatorId, CreateProjectInput, LocalProject, SavedApi510Calculation, SavedApi570Calculation, SavedApi653Calculation } from "../local-data/models.ts";
+import type { Api570PipingResultSI } from "@api-calc-pro/calc-engine";
 
 interface ProjectsPageProps {
   projects: LocalProject[];
@@ -236,12 +238,37 @@ function ProjectWorkspace({ project, onOpenCalculation, onOpenApi570Calculation,
   onStartApi653Calculation: () => void;
   onExportProject: (projectId: string) => void;
 }) {
+  const pipingRecords = project.api570Calculations.filter((calculation) => calculation.calculatorId === "piping").slice().sort((left, right) => right.updatedAt.localeCompare(left.updatedAt));
+  const [excelState, setExcelState] = useState<{ busy: boolean; error: string }>({ busy: false, error: "" });
+  const downloadExcel = async () => {
+    setExcelState({ busy: true, error: "" });
+    try {
+      const { downloadPipingExcel } = await import("../excel/excel-download.ts");
+      const entries = pipingRecords.map((calculation) => {
+        const saved = new Date(calculation.updatedAt);
+        return {
+          equipment: [calculation.assetTag, calculation.assetName].filter(Boolean).join(" · "),
+          component: calculation.title,
+          date: saved,
+          asOf: { year: saved.getFullYear(), month: saved.getMonth() + 1 },
+          snapshot: calculation.inputs as Api570PipingInputSnapshot,
+          result: calculation.result as Api570PipingResultSI,
+        };
+      });
+      const system = (pipingRecords[0]?.inputs as Api570PipingInputSnapshot | undefined)?.unitSystem ?? "metric";
+      await downloadPipingExcel(entries, system, `Project: ${project.name}`, `ApicalCX ${project.name} API 570 Piping`);
+      setExcelState({ busy: false, error: "" });
+    } catch (error) {
+      setExcelState({ busy: false, error: error instanceof Error ? error.message : "The Excel file could not be created." });
+    }
+  };
   return (
     <div className="project-workspace">
       <div className="project-record-header">
         <div><span>{project.client || "No client recorded"}</span><strong>{project.site || "No site recorded"}</strong><small>Updated {formatUpdated(project.updatedAt)}</small></div>
-        <div><button className="secondary-button" onClick={() => onExportProject(project.id)}><Download size={16} /> Export JSON</button><button className="secondary-button" onClick={() => onArchiveProject(project.id, project.status !== "archived")}><Archive size={16} /> {project.status === "archived" ? "Restore" : "Archive"}</button><button className="danger-button" onClick={onDeleteProject}><Trash2 size={16} /> Delete</button></div>
+        <div>{pipingRecords.length ? <button className="secondary-button" disabled={excelState.busy} onClick={() => void downloadExcel()} title="API 570 Piping calculations: first row with live formulas, the rest as saved results"><FileSpreadsheet size={16} /> {excelState.busy ? "Preparing…" : "Download Excel"}</button> : null}<button className="secondary-button" onClick={() => onExportProject(project.id)}><Download size={16} /> Export JSON</button><button className="secondary-button" onClick={() => onArchiveProject(project.id, project.status !== "archived")}><Archive size={16} /> {project.status === "archived" ? "Restore" : "Archive"}</button><button className="danger-button" onClick={onDeleteProject}><Trash2 size={16} /> Delete</button></div>
       </div>
+      {excelState.error ? <p className="email-auth-message is-error" role="alert">{excelState.error}</p> : null}
       {project.description ? <p className="project-description">{project.description}</p> : null}
       <div className="project-workspace-heading"><div><p className="eyebrow">Calculation history</p><h3>API 510, API 570, and API 653 project records</h3></div><div className="project-heading-actions"><button className="secondary-button" onClick={onStartCalculation}><Plus size={17} /> API 510</button><button className="secondary-button" onClick={onStartApi570Calculation}><Plus size={17} /> API 570</button><button className="primary-button" onClick={onStartApi653Calculation}><Plus size={17} /> API 653</button></div></div>
 

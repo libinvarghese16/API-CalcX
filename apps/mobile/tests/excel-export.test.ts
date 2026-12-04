@@ -1,0 +1,88 @@
+import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
+import { dirname, resolve } from "node:path";
+import test from "node:test";
+import { fileURLToPath } from "node:url";
+import ExcelJS from "exceljs";
+import { calculateApi570Piping } from "@api-calc-pro/calc-engine";
+import type { Api570PipingInputSI } from "@api-calc-pro/calc-engine";
+import { addTableSheet, columnLetter, createWorkbook, FIRST_DATA_ROW, HEADER_ROW, UNITS_ROW } from "../src/excel/excel-sheet.ts";
+import { equationModeFor, pipingTable } from "../src/excel/api570-piping-excel.ts";
+import type { PipingExportEntry } from "../src/excel/api570-piping-excel.ts";
+import type { Api570PipingInputSnapshot } from "../src/local-data/models.ts";
+
+const directory = dirname(fileURLToPath(import.meta.url));
+const input: Api570PipingInputSI = {
+  pipingCode: "b31.3", nominalPipeSizeIn: 12, designTemperatureC: 150, api574ThicknessBasis: "structural", outsideDiameterMm: 323.85,
+  designPressureMpa: 2, allowableStressMpa: 138, longitudinalQualityFactor: 0.85, weldStrengthReductionFactor: 1, yCoefficient: 0.4,
+  allowanceMm: 3, designFactor: 1, temperatureDeratingFactor: 1, hydrogenMaterialFactor: 1, hydrogenFactor: 1, originalThicknessMm: 18,
+  previousThicknessMm: 16.5, actualThicknessMm: 15.8, yearsInService: 20, yearsSincePreviousInspection: 5, nextInspectionYears: 5,
+};
+const snapshot = {
+  calculatorId: "piping", unitSystem: "metric", pipingCode: "b31.3", buildYear: "2006", buildMonth: "", previousInspectionMonth: "", previousInspectionYear: "2021",
+  serviceYearsMode: "auto", inspectionYearsMode: "auto", manualServiceYears: "20", manualInspectionYears: "5", nominalPipeSizeIn: "12", api574ThicknessBasis: "structural",
+  structuralMinimumMode: "auto", minimumMode: "auto", qualityFactor: "0.85", weldFactor: "1", yCoefficient: "0.4", designFactor: "1", temperatureFactor: "1",
+  hydrogenMaterialFactor: "1", hydrogenFactor: "1", intervalYears: "5", fields: {} as Api570PipingInputSnapshot["fields"], engineInput: input,
+} as Api570PipingInputSnapshot;
+const entry = (title: string): PipingExportEntry => ({ equipment: "HRSG-1", component: title, date: new Date(Date.UTC(2026, 11, 4)), asOf: { year: 2026, month: 12 }, snapshot, result: calculateApi570Piping(input) });
+
+async function roundTrip(entries: PipingExportEntry[], system: "metric" | "us-customary" = "metric") {
+  const table = pipingTable(entries, system, entries.map(() => "A106 B"), "Test");
+  const { excel, workbook } = await createWorkbook();
+  addTableSheet(excel, workbook, table);
+  const reread = new ExcelJS.Workbook();
+  await reread.xlsx.load(await workbook.xlsx.writeBuffer() as ArrayBuffer);
+  return { table, sheet: reread.worksheets[0]! };
+}
+
+test("first data row carries live formulas with the app's results; later rows carry values only", async () => {
+  const { table, sheet } = await roundTrip([entry("Line 1"), entry("Line 2")]);
+  const life = table.columns.findIndex((column) => column.key === "life") + 1;
+  const first = sheet.getCell(FIRST_DATA_ROW, life).value as { formula: string; result: number };
+  assert.match(first.formula, /^IF\(/);
+  assert.ok(Math.abs(first.result - calculateApi570Piping(input).remainingLifeYears) < 1e-9);
+  assert.equal(typeof sheet.getCell(FIRST_DATA_ROW + 1, life).value, "number");
+  for (const [index, column] of table.columns.entries()) {
+    const cell = sheet.getCell(FIRST_DATA_ROW, index + 1).value;
+    if (column.group === "result") assert.ok(cell && typeof cell === "object" && "formula" in cell, `${column.key} has a formula`);
+    else assert.ok(!(cell && typeof cell === "object" && "formula" in cell), `${column.key} is an input value`);
+  }
+});
+
+test("sheet follows the sample layout: title, coloured two-row header with equations and units, frozen header", async () => {
+  const { table, sheet } = await roundTrip([entry("Line 1")]);
+  assert.equal(sheet.views[0]?.ySplit, UNITS_ROW);
+  assert.match(String((sheet.getCell("A1").value as { richText: { text: string }[] }).richText[0]!.text), /API 570 PIPING/);
+  const tpd = table.columns.findIndex((column) => column.key === "tpd") + 1;
+  assert.match(String(sheet.getCell(HEADER_ROW, tpd).value), /Pressure design thickness\nP·D \/ \[2\(S·E·W \+ P·Y\)\]/);
+  assert.equal(sheet.getCell(UNITS_ROW, tpd).value, "(mm)");
+  const fills = (key: string) => ((sheet.getCell(HEADER_ROW, table.columns.findIndex((column) => column.key === key) + 1).fill as ExcelJS.FillPattern).fgColor?.argb);
+  assert.equal(fills("sl"), "FFDBEAFE");
+  assert.equal(fills("P"), "FFECD5E9");
+  assert.equal(fills("life"), "FFCFEAF5");
+  assert.equal(sheet.getCell(FIRST_DATA_ROW, 1).font?.size, 12);
+  assert.equal(columnLetter(0), "A"); assert.equal(columnLetter(26), "AA");
+});
+
+test("US customary export labels inches/psi and converts the API 574 table and temperature limit", async () => {
+  const { table, sheet } = await roundTrip([entry("Line 1")], "us-customary");
+  const s574 = table.columns.find((column) => column.key === "s574")!;
+  const formula = (sheet.getCell(FIRST_DATA_ROW, table.columns.indexOf(s574) + 1).value as { formula: string }).formula;
+  assert.match(formula, /\/25\.4/);
+  assert.match(formula, /-32\)\*5\/9<=205/);
+  assert.equal(sheet.getCell(UNITS_ROW, table.columns.findIndex((column) => column.key === "P") + 1).value, "(psi)");
+});
+
+test("every piping code routes to the same equation family as the app", () => {
+  assert.equal(equationModeFor("B31.6"), "B31.3");
+  assert.equal(equationModeFor("B31.10"), "B31.3");
+  assert.equal(equationModeFor("B31.11"), "B31.4");
+  assert.equal(equationModeFor("B31.8S"), "B31.8");
+  assert.equal(equationModeFor("B31.2"), "NONE");
+  assert.equal(equationModeFor("B31.7"), "NONE");
+});
+
+test("the Piping calculator and project page offer the Excel download", () => {
+  assert.match(readFileSync(resolve(directory, "../src/api570/Api570PipingCalculator.tsx"), "utf8"), /Download Excel/);
+  assert.match(readFileSync(resolve(directory, "../src/projects/ProjectsPage.tsx"), "utf8"), /downloadPipingExcel/);
+});
