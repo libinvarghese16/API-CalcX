@@ -29,7 +29,6 @@ export function pdfFromApi510Model(model: Api510ReportModel): PdfReport {
   const project = (label: string) => model.projectRows.find((row) => row.label === label)?.value ?? "";
   const revision = model.workflowRows.find((row) => row.label === "Revision")?.value ?? "R1";
   const reviewedAt = model.workflowRows.find((row) => row.label === "Reviewed at")?.value;
-  const approvedAt = model.workflowRows.find((row) => row.label === "Approved at")?.value;
   const units = model.basisRows.find((row) => row.label === "Output unit system")?.value ?? "";
   const hasWarnings = model.issues.some((issue) => issue.severity === "warning");
   return {
@@ -70,7 +69,6 @@ export function pdfFromApi510Model(model: Api510ReportModel): PdfReport {
     signatures: [
       { role: "Prepared by", name: model.preparedBy, date: model.preparedAt },
       { role: "Reviewed by", name: model.reviewerName || "Pending qualified reviewer", date: reviewedAt && reviewedAt !== "Pending" ? reviewedAt : "" },
-      { role: "Approved by", name: model.approverName || "Pending engineering approval", date: approvedAt && approvedAt !== "Pending" ? approvedAt : "" },
     ],
     fileName: `ApicalCX ${model.reportNumber} ${model.title}`,
   };
@@ -147,7 +145,6 @@ export function pdfFromWorkflow(context: WorkflowPdfContext): PdfReport {
     signatures: [
       { role: "Prepared by", name: context.preparedBy || "Not recorded", date: updated },
       { role: "Reviewed by", name: workflow?.reviewedBy || "Pending qualified reviewer", date: formatDate(workflow?.reviewedAt) },
-      { role: "Approved by", name: workflow?.approvedBy || "Pending engineering approval", date: formatDate(workflow?.approvedAt) },
     ],
     fileName: `ApicalCX ${context.reportNumber} ${context.title}`,
   };

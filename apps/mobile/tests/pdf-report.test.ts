@@ -40,3 +40,22 @@ test("every report preview offers Download PDF", () => {
     assert.match(readFileSync(new URL(file, import.meta.url), "utf8"), /Download PDF/, file);
   }
 });
+
+test("sign-off is Prepared by and Reviewed by only, at the bottom of the page", async () => {
+  const report = pdfFromWorkflow({
+    standard: "API 653", calculatorLabel: "Roof plate", title: "Short report", assetTag: "T-1", assetName: "Tank", reportNumber: "API653-TEST",
+    preparedBy: "Libin Varghese", status: "approved", unitSystem: "metric",
+    workflow: { revision: 1, preparedBy: "Libin Varghese", reviewedBy: "A. Kumar", reviewedAt: "2026-12-04T10:00:00Z", approvedBy: "R. Menon", approvedAt: "2026-12-04T11:00:00Z", history: [] },
+    definition: { reportKind: "Roof report", basisTitle: "Basis", inspectionTitle: "Inspection", basisRows: [], inspectionRows: [], resultRows: [{ label: "Remaining life", value: "12 yr" }] },
+    result: { ok: true, issues: [] },
+  });
+  assert.deepEqual(report.signatures.map((item) => item.role), ["Prepared by", "Reviewed by"]);
+  const doc = await buildReportPdf(report, null, { compress: false });
+  const raw = String(doc.output());
+  assert.match(raw, /PREPARED BY/);
+  assert.match(raw, /REVIEWED BY/);
+  assert.doesNotMatch(raw, /APPROVED BY/);
+  // The sign-off text sits in the lowest part of the page (just above the footer at 284 mm).
+  const positions = [...raw.matchAll(/([\d.]+) ([\d.]+) Td\s*\(REVIEWED BY\)/g)].map((m) => Number(m[2]));
+  assert.ok(positions.length === 1 && positions[0]! < 100, `REVIEWED BY near the bottom (pt from bottom): ${positions}`);
+});

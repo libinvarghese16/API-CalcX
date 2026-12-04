@@ -313,10 +313,11 @@ function notes(c: Ctx, r: PdfReport, y: number): number {
 }
 
 function signatures(c: Ctx, r: PdfReport, y: number): number {
-  const gap = 4;
-  const w = (CONTENT_W - gap * 2) / 3;
-  const h = 4 + lineHeight(c, 6.4) + lineHeight(c, 8) + lineHeight(c, 6.6) + 5;
-  r.signatures.slice(0, 3).forEach((item, index) => {
+  const gap = 6;
+  const boxes = r.signatures.slice(0, 2);
+  const w = (CONTENT_W - gap * (boxes.length - 1)) / boxes.length;
+  const h = signatureHeight(c);
+  boxes.forEach((item, index) => {
     const x = M + index * (w + gap);
     if (c.draw) { c.doc.setDrawColor(...LINE); c.doc.setLineWidth(0.3); c.doc.roundedRect(x, y, w, h, 1.5, 1.5, "S"); }
     setFont(c, 6.4, "bold", BLUE);
@@ -330,6 +331,10 @@ function signatures(c: Ctx, r: PdfReport, y: number): number {
   return y + h;
 }
 
+function signatureHeight(c: Ctx): number {
+  return 4 + lineHeight(c, 6.4) + lineHeight(c, 8) + lineHeight(c, 6.6) + 5;
+}
+
 function footer(c: Ctx) {
   if (!c.draw) return;
   c.doc.setDrawColor(...LINE); c.doc.setLineWidth(0.3); c.doc.line(M, FOOTER_TOP, PAGE_W - M, FOOTER_TOP);
@@ -341,6 +346,7 @@ function footer(c: Ctx) {
   c.doc.text(pdfText(`Generated ${stamp} · apicalcx.com · Page 1 of 1`), PAGE_W - M, FOOTER_TOP + 2, { baseline: "top", align: "right" });
 }
 
+/** Draws the report; returns where the content ends (the sign-off is always fixed at the bottom). */
 function layout(c: Ctx, r: PdfReport, highlights: PdfRow[]): number {
   let y = header(c, r);
   y = titleBlock(c, r, y);
@@ -349,10 +355,12 @@ function layout(c: Ctx, r: PdfReport, highlights: PdfRow[]): number {
   y = highlightTiles(c, highlights, y);
   y = sections(c, r, y);
   y = notes(c, r, y);
-  // Sign-off boxes sit just above the footer when there is room, otherwise follow the content.
-  const signatureHeight = 4 + lineHeight(c, 6.4) + lineHeight(c, 8) + lineHeight(c, 6.6) + 5;
-  return signatures(c, r, Math.max(y, FOOTER_TOP - 4 - signatureHeight));
+  // Sign-off is always at the bottom of the page, just above the footer.
+  signatures(c, r, signatureTop(c));
+  return y;
 }
+
+const signatureTop = (c: Ctx) => FOOTER_TOP - 4 - signatureHeight(c);
 
 async function loadLogo(): Promise<string | null> {
   try {
@@ -371,9 +379,9 @@ async function loadLogo(): Promise<string | null> {
 }
 
 /** Builds the PDF; `logo` may be passed in (tests) or is loaded from the site. */
-export async function buildReportPdf(report: PdfReport, logo?: string | null): Promise<JsPdf> {
+export async function buildReportPdf(report: PdfReport, logo?: string | null, options: { compress?: boolean } = {}): Promise<JsPdf> {
   const { jsPDF } = await import("jspdf");
-  const doc = new jsPDF({ unit: "mm", format: "a4", orientation: "portrait", compress: true });
+  const doc = new jsPDF({ unit: "mm", format: "a4", orientation: "portrait", compress: options.compress ?? true });
   doc.setProperties({ title: pdfText(`${report.title} · ${report.reportNumber}`), subject: pdfText(report.reportKind), creator: "ApicalCX", author: "ApicalCX" });
   const image = logo === undefined ? await loadLogo() : logo;
   const prepared = { ...report, sections: report.sections.map((section) => ({ ...section, rows: toneRows(section.rows) })) };
@@ -381,7 +389,8 @@ export async function buildReportPdf(report: PdfReport, logo?: string | null): P
   // Shrink text in steps until the content ends above the footer.
   let k = 1;
   for (; k > 0.62; k -= 0.04) {
-    if (layout({ doc, k, draw: false, logo: image }, prepared, highlights) <= FOOTER_TOP - 2) break;
+    const probe = { doc, k, draw: false, logo: image };
+    if (layout(probe, prepared, highlights) <= signatureTop(probe) - 3) break;
   }
   layout({ doc, k, draw: true, logo: image }, prepared, highlights);
   footer({ doc, k, draw: true, logo: image });
