@@ -6,7 +6,8 @@ import type { UnitSystem } from "@api-calc-pro/calc-engine";
 export type ExcelSpecName =
   | "tubeSpec" | "headerSpec" | "pressureDesignSpec" | "valveFittingsSpec" | "hydroTestSpec"
   | "flangeHydroTestSpec" | "pneumaticTestSpec" | "filletWeldSpec" | "tensionTestSpec" | "soilResistivitySpec"
-  | `api510:${"cylindrical" | "spherical" | "ellipsoidal" | "torispherical" | "hemispherical" | "conical" | "flat-circular"}`;
+  | `api510:${"cylindrical" | "spherical" | "ellipsoidal" | "torispherical" | "hemispherical" | "conical" | "flat-circular"}`
+  | `api653:${"shell-course" | "nozzle" | "roof-plate" | "bottom-plate" | "annular-plate" | "other-4-3-2"}`;
 
 interface RecordInfo { assetTag?: string; assetName?: string; title?: string }
 
@@ -32,7 +33,9 @@ export function ExcelDownloadButton({ spec, label, snapshot, result, unitSystem,
       const equipment = [record?.assetTag, record?.assetName].filter(Boolean).join(" · ");
       const definition = spec.startsWith("api510:")
         ? module.API510_SPECS[spec.slice("api510:".length) as keyof typeof module.API510_SPECS]
-        : module[spec as Exclude<ExcelSpecName, `api510:${string}`>];
+        : spec.startsWith("api653:")
+          ? module.API653_SPECS[spec.slice("api653:".length) as keyof typeof module.API653_SPECS]
+          : module[spec as Exclude<ExcelSpecName, `api510:${string}` | `api653:${string}`>];
       await module.downloadSpecExcel(definition as Parameters<typeof module.downloadSpecExcel>[0], [{
         equipment,
         component: record?.title ?? "",

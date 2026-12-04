@@ -11,6 +11,8 @@ import type { ExportEntry } from "./calc-helpers.ts";
 import { API570_TOOL_SPECS } from "./api570-tools-excel.ts";
 import { API510_COMPONENTS, API510_SPECS } from "./api510-excel.ts";
 export { API510_SPECS };
+import { API653_SPECS } from "./api653-excel.ts";
+export { API653_SPECS };
 export { API570_TOOL_SPECS, filletWeldSpec, flangeHydroTestSpec, headerSpec, hydroTestSpec, pneumaticTestSpec, pressureDesignSpec, soilResistivitySpec, tensionTestSpec, tubeSpec, valveFittingsSpec } from "./api570-tools-excel.ts";
 
 export function pipingMaterialLabel(snapshot: Api570PipingInputSnapshot): string {
@@ -58,10 +60,10 @@ export interface SavedApi510ForExcel { equipment: string; title: string; updated
 export interface SavedRecordForExcel { calculatorId: string; assetTag?: string; assetName?: string; title: string; updatedAt: string; inputs: unknown; result: unknown }
 
 /**
- * A project's saved API 570 and API 510 calculations: one sheet per calculator type, newest first.
+ * A project's saved API 570, API 510 and API 653 calculations: one sheet per calculator type, newest first.
  * Each sheet's first row holds live formulas; the rest are saved results.
  */
-export async function downloadProjectExcel(records: SavedRecordForExcel[], api510Records: SavedApi510ForExcel[], projectName: string): Promise<void> {
+export async function downloadProjectExcel(records: SavedRecordForExcel[], api510Records: SavedApi510ForExcel[], projectName: string, api653Records: SavedRecordForExcel[] = []): Promise<void> {
   const { excel, workbook } = await createWorkbook();
   const scope = `Project: ${projectName}`;
   const entriesFor = (calculatorId: string) => records
@@ -101,6 +103,18 @@ export async function downloadProjectExcel(records: SavedRecordForExcel[], api51
       });
     if (!entries.length) continue;
     addTableSheet(excel, workbook, specTable(API510_SPECS[component], entries, entries[0]!.snapshot.unitSystem ?? "metric", scope));
+    sheets += 1;
+  }
+  for (const [calculatorId, spec] of Object.entries(API653_SPECS)) {
+    const entries = api653Records
+      .filter((record) => record.calculatorId === calculatorId)
+      .sort((left, right) => right.updatedAt.localeCompare(left.updatedAt))
+      .map((record) => {
+        const saved = new Date(record.updatedAt);
+        return { equipment: [record.assetTag, record.assetName].filter(Boolean).join(" · "), component: record.title, date: saved, asOf: { year: saved.getFullYear(), month: saved.getMonth() + 1 }, snapshot: record.inputs, result: record.result };
+      }) as ExportEntry<never, never>[];
+    if (!entries.length) continue;
+    addTableSheet(excel, workbook, specTable(spec as CalculatorExcelSpec<never, never>, entries, systemOf(entries), scope));
     sheets += 1;
   }
   if (!sheets) throw new Error("This project has no calculations to export.");

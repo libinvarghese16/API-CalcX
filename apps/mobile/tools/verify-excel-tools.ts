@@ -17,6 +17,8 @@ import {
 import { calculateConicalHead, calculateCylindricalShell, calculateEllipsoidalHead, calculateFlatCircularHead, calculateHemisphericalHead, calculateSphericalShell, calculateTorisphericalHead } from "@api-calc-pro/calc-engine";
 import type { UnitSystem } from "@api-calc-pro/calc-engine";
 import { API510_COMPONENTS, API510_SPECS, api510EngineInput } from "../src/excel/api510-excel.ts";
+import { calculateApi653AnnularPlate, calculateApi653BottomPlate, calculateApi653NozzleAssessment, calculateApi653Other432, calculateApi653RoofPlate, calculateApi653ShellAssessment } from "@api-calc-pro/calc-engine";
+import { annularPlateSpec, bottomPlateSpec, nozzleSpec, other432Spec, roofPlateSpec, shellCourseSpec } from "../src/excel/api653-excel.ts";
 import type { Api510InputSnapshot, PressureVesselComponent } from "../src/local-data/models.ts";
 import { addTableSheet, createWorkbook, FIRST_DATA_ROW } from "../src/excel/excel-sheet.ts";
 import { specTable } from "../src/excel/calculator-spec.ts";
@@ -145,6 +147,79 @@ for (const component of API510_COMPONENTS) {
   }]);
 }
 
+/** API 653: random engine inputs (the saved record keeps engineInput). */
+const n653 = (low: number, high: number, blankChance = 0) => (rand() < blankChance ? Number.NaN : between(low, high));
+const mode = () => pick(["auto", "manual"] as const);
+makers.push(
+  [shellCourseSpec as CalculatorExcelSpec, () => {
+    const count = 1 + Math.floor(rand() * 6);
+    const totalHeightM = between(5, 20);
+    const input = {
+      diameterM: pick([between(5, 80), 0]), totalHeightM, specificGravity: pick([between(0.6, 1.2, 3), 0]), jointEfficiency: pick([1, 0.85, 0.7, 1.1, 0]),
+      yearsInService: between(0, 40), yearsSincePreviousInspection: between(0, 10),
+      courses: Array.from({ length: count }, (_, i) => {
+        const asBuilt = between(5, 30);
+        const prev = Math.max(asBuilt - between(0, 3), 1);
+        return {
+          courseIndex: i + 1, courseHeightM: pick([between(1.5, 2.5), 2.44, 0]), materialId: pick(["A36", "A516-70", "A283-C", "Known", "A7-A9-A10-riveted", "G40.21 44W h"]),
+          productStressMode: mode(), manualProductStressMpa: between(100, 250), hydroStressMode: mode(), manualHydroStressMpa: between(100, 260),
+          asBuiltThicknessMm: asBuilt, previousThicknessMm: pick([prev, 0]), actualThicknessMm: Math.max(prev - between(-0.3, 3), 0.5),
+        };
+      }),
+    };
+    return { snapshot: { engineInput: input }, result: calculateApi653ShellAssessment(input) };
+  }],
+  [nozzleSpec as CalculatorExcelSpec, () => {
+    const input = {
+      material: pick(["carbon steel", "stainless steel", "1-1/4cr-1/2mo"] as const), operatingTemperatureC: pick([between(20, 600), 150]),
+      pressureClass: pick(["150", "300", "600", "900", "1500", "2500"] as const), yearsInService: pick([between(1, 40), 0]), yearsSincePreviousInspection: pick([between(1, 10), 0]),
+      nozzles: Array.from({ length: 1 + Math.floor(rand() * 4) }, (_, i) => {
+        const org = between(3, 20);
+        return {
+          nozzleIndex: i + 1, detail: pick(["Inlet", "", "Drain"]), nominalPipeSizeIn: pick(["2", "1 1/2", "6", "24", "1/8", "5", ""]),
+          minimumThicknessMode: mode(), manualMinimumThicknessMm: pick([between(1, 8), 0, -1]), pressureMinimumThicknessMm: pick([between(1, 10), 0]),
+          originalThicknessMm: pick([org, 0]), previousThicknessMm: pick([org - between(0, 2), 0]), actualThicknessMm: pick([org - between(0, 5), 0]),
+        };
+      }),
+    };
+    return { snapshot: { engineInput: input }, result: calculateApi653NozzleAssessment(input) };
+  }],
+  [roofPlateSpec as CalculatorExcelSpec, () => {
+    const org = between(3, 8);
+    const input = { roofType: pick(["supported-cone", "self-supporting", "other"] as const), minimumThicknessBasis: pick(["api653-2.2mm-area-average", "manual-controlled"] as const), areaAverageConfirmed: rand() < 0.5, holesPresent: false,
+      originalThicknessMm: org, previousThicknessMm: pick([org - between(0, 1), 0]), actualThicknessMm: pick([org - between(0, 4), org]), minimumThicknessMm: pick([between(1, 4), 0]),
+      yearsInService: pick([between(1, 40), 0]), yearsSincePreviousInspection: pick([between(1, 10), 0]) };
+    return { snapshot: { engineInput: input }, result: calculateApi653RoofPlate(input) };
+  }],
+  [bottomPlateSpec as CalculatorExcelSpec, () => {
+    const org = between(5, 10);
+    const input = { originalThicknessMm: org, previousThicknessMm: pick([org - between(0, 1), 0]), bottomRemainingThicknessMm: org - between(0, 4),
+      previousInternalPittingDepthMm: n653(0, 1, 0.1), currentInternalPittingDepthMm: n653(0, 2.5, 0.1),
+      minimumThicknessBasis: pick(["table-4.4-standard", "table-4.4-reduced", "manual-controlled"] as const), reducedMinimumCriteriaConfirmed: rand() < 0.5,
+      manualMinimumThicknessMm: between(1, 3), projectionYears: n653(0, 15, 0.1),
+      undersideCorrosionRateMode: mode(), manualUndersideCorrosionRateMmPerYear: n653(0, 0.3, 0.1), topSideCorrosionRateMode: mode(), manualTopSideCorrosionRateMmPerYear: pick([between(0, 0.2), 0]),
+      lowerShellMinimumThicknessMm: n653(3, 12, 0.3), criticalZoneActualThicknessMm: n653(2, 8, 0.3), yearsInService: pick([between(1, 40), 0]), yearsSincePreviousInspection: pick([between(1, 10), 0]) };
+    return { snapshot: { engineInput: input }, result: calculateApi653BottomPlate(input) };
+  }],
+  [annularPlateSpec as CalculatorExcelSpec, () => {
+    const org = between(6, 14);
+    const input = { diameterM: between(10, 90), liquidHeightM: between(5, 20), firstShellThicknessMm: between(8, 45), specificGravity: between(0.6, 1.3, 3), highSpecificGravityBasisConfirmed: rand() < 0.5,
+      calculatedStressMode: mode(), manualCalculatedStressMpa: between(100, 250), minimumThicknessMode: mode(), manualMinimumThicknessMm: between(3, 8),
+      originalThicknessMm: org, previousThicknessMm: org - between(0, 1), actualThicknessMm: org - between(0, 4), previousInternalPittingDepthMm: between(0, 1), currentInternalPittingDepthMm: between(0, 3),
+      yearsInService: pick([between(1, 40), 0]), yearsSincePreviousInspection: pick([between(1, 10), 0]) };
+    return { snapshot: { engineInput: input }, result: calculateApi653AnnularPlate(input) };
+  }],
+  [other432Spec as CalculatorExcelSpec, () => {
+    const t = between(4, 20);
+    const input = { diameterM: between(5, 90), leastThicknessMm: t, minimumRequiredThicknessMm: pick([between(3, 15), 0]), corrosionAllowanceMm: between(0, 3),
+      profileThicknessesMm: rand() < 0.8 ? Array.from({ length: 5 }, () => between(t, t + 5)) : [t, t, t],
+      deepestPitRemainingThicknessMm: rand() < 0.5 ? between(1, 10) : null, pitDimensionSumMm: rand() < 0.5 ? between(10, 80) : null,
+      criticalLengthMode: mode(), manualCriticalLengthMm: between(100, 900), averageThicknessMode: mode(), manualAverageThicknessMm: between(4, 20),
+      adjustedMinimumMode: mode(), manualAdjustedMinimumMm: between(3, 15), adjustedSixtyPercentMode: mode(), manualAdjustedSixtyPercentMm: between(2, 10) };
+    return { snapshot: { engineInput: input }, result: calculateApi653Other432(input) };
+  }],
+);
+
 function parseCsv(text: string): string[][] {
   const rows: string[][] = []; let row: string[] = []; let cell = ""; let quoted = false;
   for (let i = 0; i < text.length; i += 1) {
@@ -182,7 +257,7 @@ for (const [spec, make] of makers) {
     let specFailures = 0; let specChecked = 0;
     table.columns.forEach((column, columnIndex) => {
       if (!column.formula) return;
-      entries.forEach((_, rowIndex) => {
+      table.rows.forEach((_, rowIndex) => {
         const expected = table.rows[rowIndex]![column.key];
         const actual = rows[FIRST_DATA_ROW - 1 + rowIndex]?.[columnIndex] ?? "";
         specChecked += 1;

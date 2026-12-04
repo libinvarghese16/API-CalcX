@@ -151,3 +151,26 @@ test("API 510 export rebuilds the engine input from the saved text and units", a
   const app = readFileSync(resolve(dirname(fileURLToPath(import.meta.url)), "../src/App.tsx"), "utf8");
   assert.match(app, /<ExcelDownloadButton spec=\{`api510:\$\{component\}`\}/);
 });
+
+test("API 653 sheets: one row per shell course / nozzle, readings only where they apply", async () => {
+  const { API653_SPECS } = await import("../src/excel/api653-excel.ts");
+  const { specTable } = await import("../src/excel/calculator-spec.ts");
+  const { calculateApi653ShellAssessment } = await import("@api-calc-pro/calc-engine");
+  const withReadings = ["shell-course", "nozzle", "roof-plate"];
+  for (const [id, spec] of Object.entries(API653_SPECS)) {
+    const keys = spec.columns("metric", undefined).map((column) => column.key);
+    assert.equal(keys.includes("rA"), withReadings.includes(id), id);
+    assert.equal(new Set(keys).size, keys.length, `${id} has duplicate column keys`);
+  }
+  const course = (i: number, t: number) => ({ courseIndex: i, courseHeightM: 2.4, materialId: "A36", productStressMode: "auto" as const, manualProductStressMpa: 0, hydroStressMode: "auto" as const, manualHydroStressMpa: 0, asBuiltThicknessMm: 12, previousThicknessMm: 11.5, actualThicknessMm: t });
+  const input = { diameterM: 30, totalHeightM: 12, specificGravity: 0.9, jointEfficiency: 1, yearsInService: 20, yearsSincePreviousInspection: 5, courses: [course(1, 11), course(2, 10), course(3, 8)] };
+  const entry = { equipment: "T-101", component: "Shell", date: new Date(), asOf: { year: 2026, month: 12 }, snapshot: { engineInput: input }, result: calculateApi653ShellAssessment(input) };
+  const table = specTable(API653_SPECS["shell-course"] as never, [entry, entry] as never, "metric", "Test");
+  assert.equal(table.rows.length, 6);
+  assert.deepEqual(table.rows.map((row) => row.sl), [1, 2, 3, 4, 5, 6]);
+  assert.deepEqual(table.rows.slice(0, 3).map((row) => row.below), [0, 2.4, 4.8]);
+  for (const name of ["ShellCourse", "Nozzle", "RoofPlate", "BottomPlate", "Other432"]) {
+    const source = readFileSync(resolve(dirname(fileURLToPath(import.meta.url)), `../src/api653/Api653${name}Calculator.tsx`), "utf8");
+    assert.match(source, /<ExcelDownloadButton spec=/, name);
+  }
+});
