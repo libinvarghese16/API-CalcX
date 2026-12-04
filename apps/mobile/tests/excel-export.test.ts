@@ -86,3 +86,13 @@ test("the Piping calculator and project page offer the Excel download", () => {
   assert.match(readFileSync(resolve(directory, "../src/api570/Api570PipingCalculator.tsx"), "utf8"), /Download Excel/);
   assert.match(readFileSync(resolve(directory, "../src/projects/ProjectsPage.tsx"), "utf8"), /downloadPipingExcel/);
 });
+
+test("piping export takes t act as the minimum of readings A–D", async () => {
+  const { readingColumns, tactFromReadingsColumn, displayUnits, readingValues } = await import("../src/excel/calc-helpers.ts");
+  const u = displayUnits("metric");
+  const columns = [...readingColumns(u), tactFromReadingsColumn(u, "0.00")];
+  assert.deepEqual(columns.slice(0, 4).map((c) => [c.header, c.band]), [["A (0°)", "Readings"], ["B (90°)", "Readings"], ["C (180°)", "Readings"], ["D (270°)", "Readings"]]);
+  const ref = (key: string) => `${key}9`;
+  assert.equal(columns[4]!.formula!(ref), "MIN(rA9,rB9,rC9,rD9)");
+  assert.deepEqual(readingValues(12.5), { cml: null, rA: 12.5, rB: null, rC: null, rD: null, tact: 12.5 });
+});

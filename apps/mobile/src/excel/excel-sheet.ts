@@ -32,6 +32,11 @@ export interface ExcelColumn {
   formula?: (ref: (key: string) => string) => string;
   /** Allowed values shown as an in-cell dropdown on the formula row and the rows below it. */
   options?: readonly string[];
+  /**
+   * Shared heading for consecutive columns (e.g. "Readings"): merged across them on the
+   * first header row, with each column's own header (e.g. "A (0°)") on the second row.
+   */
+  band?: string;
 }
 
 export interface ConditionalRule {
@@ -132,12 +137,26 @@ export function addTableSheet(excel: ExcelJS, workbook: ExcelJSNamespace.Workboo
     header.alignment = { horizontal: "center", vertical: "middle", wrapText: true };
     header.border = { top: medium, left: medium, right: medium, bottom: thin };
     const unit = sheet.getCell(UNITS_ROW, index + 1);
-    unit.value = column.unit ? `(${column.unit})` : "";
+    unit.value = column.band ? column.header : column.unit ? `(${column.unit})` : "";
     unit.font = { name: FONT, size: 11, color: { argb: HEADER_TEXT } };
     unit.fill = fill;
     unit.alignment = { horizontal: "center", vertical: "middle", wrapText: true };
     unit.border = { top: thin, left: medium, right: medium, bottom: medium };
   });
+
+  // Banded columns: one merged heading over the group, sub-labels on the units row.
+  for (let start = 0; start < columns.length; ) {
+    const first = columns[start]!;
+    const band = first.band;
+    let end = start;
+    while (band && end + 1 < columns.length && columns[end + 1]!.band === band) end += 1;
+    if (band) {
+      const unitText = first.unit ? ` (${first.unit})` : "";
+      if (end > start) sheet.mergeCells(HEADER_ROW, start + 1, HEADER_ROW, end + 1);
+      sheet.getCell(HEADER_ROW, start + 1).value = `${band}${unitText}`;
+    }
+    start = end + 1;
+  }
 
   const styleDataCell = (cell: Cell, column: ExcelColumn, formulaRow: boolean) => {
     cell.font = { name: FONT, size: 12, color: { argb: HEADER_TEXT } };

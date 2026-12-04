@@ -11,6 +11,7 @@ import type { Api570PipingInputSnapshot } from "../local-data/models.ts";
 import type { UnitSystem } from "@api-calc-pro/calc-engine";
 import { RESULT_COLORS } from "./excel-sheet.ts";
 import type { CellValue, ExcelColumn, ExcelTable } from "./excel-sheet.ts";
+import { cmlColumn, displayUnits, readingColumns, readingValues, tactFromReadingsColumn } from "./calc-helpers.ts";
 
 const CODE_TEXT: Record<Api570PipingCode, string> = {
   "b31.1": "B31.1", "b31.3": "B31.3", "b31.4": "B31.4", "b31.5": "B31.5", "b31.8": "B31.8", "b31.9": "B31.9",
@@ -44,12 +45,7 @@ export function equationModeFor(codeText: string): string {
   }
 }
 
-interface Units { length: string; pressure: string; temperature: string; rate: string; mmToLength: string; tempToC: (ref: string) => string }
-function unitsFor(system: UnitSystem): Units {
-  return system === "us-customary"
-    ? { length: "in", pressure: "psi", temperature: "°F", rate: "in/yr", mmToLength: "/25.4", tempToC: (ref) => `(N(${ref})-32)*5/9` }
-    : { length: "mm", pressure: "MPa", temperature: "°C", rate: "mm/yr", mmToLength: "", tempToC: (ref) => `N(${ref})` };
-}
+const unitsFor = displayUnits;
 
 /** API RP 574 table (mm) as nested IFs on NPS; same rows as selectApi574PipingMinimumThickness. */
 function api574Lookup(nps: string, values: [number, number, number, number, number, number, number]): string {
@@ -97,7 +93,9 @@ export function pipingColumns(system: UnitSystem, formulaCodeText: string): Exce
     { key: "sl", header: "SL", group: "id", width: 6 },
     { key: "equipment", header: "Line name / Equipment", group: "id", width: 30 },
     { key: "component", header: "Line number / Component", group: "id", width: 22 },
+    cmlColumn,
     { key: "date", header: "Calculation date", group: "id", width: 14 },
+    ...readingColumns(u),
     { key: "code", header: "Piping code", group: "input", width: 12, options: PIPING_CODE_OPTIONS },
     { key: "material", header: "Material", group: "input", width: 22 },
     { key: "nps", header: "NPS", unit: "in", group: "input", width: 8 },
@@ -115,7 +113,6 @@ export function pipingColumns(system: UnitSystem, formulaCodeText: string): Exce
     { key: "c", header: "A / c allowance", unit: u.length, group: "input", width: 11, numFmt: L },
     { key: "torg", header: "t org / nominal thickness", unit: u.length, group: "input", width: 13, numFmt: L },
     { key: "tprev", header: "t prev", unit: u.length, group: "input", width: 11, numFmt: L },
-    { key: "tact", header: "t act", unit: u.length, group: "input", width: 11, numFmt: L },
     { key: "buildY", header: "Build year", unit: "Y", group: "input", width: 10 },
     { key: "buildM", header: "Build month (1–12, blank = unknown)", group: "input", width: 13, options: ["1", "2", "3", "4", "5", "6", "7", "8", "9", "10", "11", "12"] },
     { key: "prevY", header: "Previous inspection year", unit: "Y", group: "input", width: 12 },
@@ -129,6 +126,7 @@ export function pipingColumns(system: UnitSystem, formulaCodeText: string): Exce
     { key: "manual574", header: "API 574 threshold — manual (blank = table)", unit: u.length, group: "input", width: 15, numFmt: L },
     { key: "minManual", header: "Governing minimum — manual (blank = automatic)", unit: u.length, group: "input", width: 15, numFmt: L },
 
+    tactFromReadingsColumn(u, L),
     { key: "mode", header: "Equation used", equation: "by piping code", group: "result", width: 12,
       formula: (r) => `IF(${r("code")}="B31.1","B31.1",IF(OR(${r("code")}="B31.3",${r("code")}="B31.6",${r("code")}="B31.10"),"B31.3",IF(OR(${r("code")}="B31.4",${r("code")}="B31.11"),"B31.4",IF(${r("code")}="B31.5","B31.5",IF(OR(${r("code")}="B31.8",${r("code")}="B31.8S"),"B31.8",IF(${r("code")}="B31.9","B31.9",IF(${r("code")}="B31.12 IP","B31.12 IP",IF(${r("code")}="B31.12 PL","B31.12 PL","NONE"))))))))` },
     { key: "yrs", header: "Years in service", equation: "as-of − build", unit: "yr", group: "result", width: 12, numFmt: "0.00",
@@ -258,7 +256,7 @@ export function pipingRow(entry: PipingExportEntry, index: number, system: UnitS
     c: length(input.allowanceMm ?? 0),
     torg: length(input.originalThicknessMm),
     tprev: length(input.previousThicknessMm),
-    tact: length(input.actualThicknessMm),
+    ...readingValues(length(input.actualThicknessMm)),
     buildY: buildYear,
     buildM: buildMonth,
     prevY: previousYear,

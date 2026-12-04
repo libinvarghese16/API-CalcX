@@ -126,6 +126,13 @@ for (const system of ["metric", "us-customary"] as const) {
   const entries = Array.from({ length: CASES }, (_, index) => makeCase(index, system));
   const table = pipingTable(entries, system, entries.map(() => "Test material"), "Verification");
   table.formulaRows = entries.length; table.omitCachedResults = true; table.spareRows = 0;
+  // Spread each case over readings A–D: the saved t act is the minimum, other readings
+  // are higher or blank, so the MIN formula must recover it.
+  table.rows.forEach((row) => {
+    const tact = row.tact as number;
+    const slots = ["rA", "rB", "rC", "rD"].sort(() => rand() - 0.5);
+    slots.forEach((key, i) => { row[key] = i === 0 ? tact : rand() < 0.3 ? null : tact + between(0, 2); });
+  });
   const { excel, workbook } = await createWorkbook();
   addTableSheet(excel, workbook, table);
   const dir = mkdtempSync(join(tmpdir(), "xlsx-verify-"));
