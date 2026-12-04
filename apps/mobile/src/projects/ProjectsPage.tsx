@@ -239,12 +239,14 @@ function ProjectWorkspace({ project, onOpenCalculation, onOpenApi570Calculation,
   onExportProject: (projectId: string) => void;
 }) {
   const excelRecords = project.api570Calculations.filter((calculation) => (API570_EXCEL_CALCULATOR_IDS as readonly string[]).includes(calculation.calculatorId));
+  const excelApi510Records = project.equipment.flatMap((equipment) => equipment.calculations.map((calculation) => ({ equipment: [equipment.tag, equipment.name].filter(Boolean).join(" · "), title: calculation.title, updatedAt: calculation.updatedAt, inputs: calculation.inputs, result: calculation.result })));
+  const excelCount = excelRecords.length + excelApi510Records.length;
   const [excelState, setExcelState] = useState<{ busy: boolean; error: string }>({ busy: false, error: "" });
   const downloadExcel = async () => {
     setExcelState({ busy: true, error: "" });
     try {
-      const { downloadApi570ProjectExcel } = await import("../excel/excel-download.ts");
-      await downloadApi570ProjectExcel(excelRecords, project.name);
+      const { downloadProjectExcel } = await import("../excel/excel-download.ts");
+      await downloadProjectExcel(excelRecords, excelApi510Records, project.name);
       setExcelState({ busy: false, error: "" });
     } catch (error) {
       setExcelState({ busy: false, error: error instanceof Error ? error.message : "The Excel file could not be created." });
@@ -254,7 +256,7 @@ function ProjectWorkspace({ project, onOpenCalculation, onOpenApi570Calculation,
     <div className="project-workspace">
       <div className="project-record-header">
         <div><span>{project.client || "No client recorded"}</span><strong>{project.site || "No site recorded"}</strong><small>Updated {formatUpdated(project.updatedAt)}</small></div>
-        <div>{excelRecords.length ? <button className="secondary-button" disabled={excelState.busy} onClick={() => void downloadExcel()} title="API 570 calculations, one sheet per calculator: first row with live formulas, the rest as saved results"><FileSpreadsheet size={16} /> {excelState.busy ? "Preparing…" : "Download Excel"}</button> : null}<button className="secondary-button" onClick={() => onExportProject(project.id)}><Download size={16} /> Export JSON</button><button className="secondary-button" onClick={() => onArchiveProject(project.id, project.status !== "archived")}><Archive size={16} /> {project.status === "archived" ? "Restore" : "Archive"}</button><button className="danger-button" onClick={onDeleteProject}><Trash2 size={16} /> Delete</button></div>
+        <div>{excelCount ? <button className="secondary-button" disabled={excelState.busy} onClick={() => void downloadExcel()} title="API 510 and API 570 calculations, one sheet per calculator: first row with live formulas, the rest as saved results"><FileSpreadsheet size={16} /> {excelState.busy ? "Preparing…" : "Download Excel"}</button> : null}<button className="secondary-button" onClick={() => onExportProject(project.id)}><Download size={16} /> Export JSON</button><button className="secondary-button" onClick={() => onArchiveProject(project.id, project.status !== "archived")}><Archive size={16} /> {project.status === "archived" ? "Restore" : "Archive"}</button><button className="danger-button" onClick={onDeleteProject}><Trash2 size={16} /> Delete</button></div>
       </div>
       {excelState.error ? <p className="email-auth-message is-error" role="alert">{excelState.error}</p> : null}
       {project.description ? <p className="project-description">{project.description}</p> : null}

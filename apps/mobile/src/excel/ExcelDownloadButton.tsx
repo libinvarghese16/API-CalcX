@@ -5,7 +5,8 @@ import type { UnitSystem } from "@api-calc-pro/calc-engine";
 /** Names of the calculator Excel definitions exported by excel-download.ts. */
 export type ExcelSpecName =
   | "tubeSpec" | "headerSpec" | "pressureDesignSpec" | "valveFittingsSpec" | "hydroTestSpec"
-  | "flangeHydroTestSpec" | "pneumaticTestSpec" | "filletWeldSpec" | "tensionTestSpec" | "soilResistivitySpec";
+  | "flangeHydroTestSpec" | "pneumaticTestSpec" | "filletWeldSpec" | "tensionTestSpec" | "soilResistivitySpec"
+  | `api510:${"cylindrical" | "spherical" | "ellipsoidal" | "torispherical" | "hemispherical" | "conical" | "flat-circular"}`;
 
 interface RecordInfo { assetTag?: string; assetName?: string; title?: string }
 
@@ -29,7 +30,10 @@ export function ExcelDownloadButton({ spec, label, snapshot, result, unitSystem,
       const module = await import("./excel-download.ts");
       const now = new Date();
       const equipment = [record?.assetTag, record?.assetName].filter(Boolean).join(" · ");
-      await module.downloadSpecExcel(module[spec] as Parameters<typeof module.downloadSpecExcel>[0], [{
+      const definition = spec.startsWith("api510:")
+        ? module.API510_SPECS[spec.slice("api510:".length) as keyof typeof module.API510_SPECS]
+        : module[spec as Exclude<ExcelSpecName, `api510:${string}`>];
+      await module.downloadSpecExcel(definition as Parameters<typeof module.downloadSpecExcel>[0], [{
         equipment,
         component: record?.title ?? "",
         date: now,

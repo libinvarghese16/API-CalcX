@@ -1,7 +1,7 @@
 /** Builds calculator Excel workbooks and hands them to the browser as a download. */
 import { listApi570PipingMaterialGrades } from "@api-calc-pro/calc-engine";
 import type { UnitSystem } from "@api-calc-pro/calc-engine";
-import type { Api570PipingInputSnapshot } from "../local-data/models.ts";
+import type { Api510InputSnapshot, Api510ResultSnapshot, Api570PipingInputSnapshot } from "../local-data/models.ts";
 import { addTableSheet, createWorkbook } from "./excel-sheet.ts";
 import { pipingTable } from "./api570-piping-excel.ts";
 import type { PipingExportEntry } from "./api570-piping-excel.ts";
@@ -9,6 +9,8 @@ import { specTable } from "./calculator-spec.ts";
 import type { CalculatorExcelSpec } from "./calculator-spec.ts";
 import type { ExportEntry } from "./calc-helpers.ts";
 import { API570_TOOL_SPECS } from "./api570-tools-excel.ts";
+import { API510_COMPONENTS, API510_SPECS } from "./api510-excel.ts";
+export { API510_SPECS };
 export { API570_TOOL_SPECS, filletWeldSpec, flangeHydroTestSpec, headerSpec, hydroTestSpec, pneumaticTestSpec, pressureDesignSpec, soilResistivitySpec, tensionTestSpec, tubeSpec, valveFittingsSpec } from "./api570-tools-excel.ts";
 
 export function pipingMaterialLabel(snapshot: Api570PipingInputSnapshot): string {
@@ -51,13 +53,15 @@ export async function downloadSpecExcel<S, R>(spec: CalculatorExcelSpec<S, R>, e
   await saveWorkbook(await workbook.xlsx.writeBuffer() as ArrayBuffer, fileName);
 }
 
+export interface SavedApi510ForExcel { equipment: string; title: string; updatedAt: string; inputs: Api510InputSnapshot; result: Api510ResultSnapshot }
+
 export interface SavedRecordForExcel { calculatorId: string; assetTag?: string; assetName?: string; title: string; updatedAt: string; inputs: unknown; result: unknown }
 
 /**
- * A project's saved API 570 calculations: one sheet per calculator type, newest first.
+ * A project's saved API 570 and API 510 calculations: one sheet per calculator type, newest first.
  * Each sheet's first row holds live formulas; the rest are saved results.
  */
-export async function downloadApi570ProjectExcel(records: SavedRecordForExcel[], projectName: string): Promise<void> {
+export async function downloadProjectExcel(records: SavedRecordForExcel[], api510Records: SavedApi510ForExcel[], projectName: string): Promise<void> {
   const { excel, workbook } = await createWorkbook();
   const scope = `Project: ${projectName}`;
   const entriesFor = (calculatorId: string) => records
@@ -87,6 +91,18 @@ export async function downloadApi570ProjectExcel(records: SavedRecordForExcel[],
     addTableSheet(excel, workbook, specTable(spec as CalculatorExcelSpec<never, never>, entries, systemOf(entries), scope));
     sheets += 1;
   }
-  if (!sheets) throw new Error("This project has no API 570 calculations to export.");
-  await saveWorkbook(await workbook.xlsx.writeBuffer() as ArrayBuffer, `ApicalCX ${projectName} API 570`);
+  for (const component of API510_COMPONENTS) {
+    const entries = api510Records
+      .filter((record) => record.inputs.component === component)
+      .sort((left, right) => right.updatedAt.localeCompare(left.updatedAt))
+      .map((record) => {
+        const saved = new Date(record.updatedAt);
+        return { equipment: record.equipment, component: record.title, date: saved, asOf: { year: saved.getFullYear(), month: saved.getMonth() + 1 }, snapshot: record.inputs, result: record.result };
+      });
+    if (!entries.length) continue;
+    addTableSheet(excel, workbook, specTable(API510_SPECS[component], entries, entries[0]!.snapshot.unitSystem ?? "metric", scope));
+    sheets += 1;
+  }
+  if (!sheets) throw new Error("This project has no calculations to export.");
+  await saveWorkbook(await workbook.xlsx.writeBuffer() as ArrayBuffer, `ApicalCX ${projectName} calculations`);
 }

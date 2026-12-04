@@ -84,7 +84,7 @@ test("every piping code routes to the same equation family as the app", () => {
 
 test("the Piping calculator and project page offer the Excel download", () => {
   assert.match(readFileSync(resolve(directory, "../src/api570/Api570PipingCalculator.tsx"), "utf8"), /Download Excel/);
-  assert.match(readFileSync(resolve(directory, "../src/projects/ProjectsPage.tsx"), "utf8"), /downloadApi570ProjectExcel/);
+  assert.match(readFileSync(resolve(directory, "../src/projects/ProjectsPage.tsx"), "utf8"), /downloadProjectExcel/);
 });
 
 test("piping export takes t act as the minimum of readings A–D", async () => {
@@ -126,4 +126,28 @@ test("tool sheets: formulas on the first row only, readings A–D for Tube and H
   const tactColumn = table.columns.findIndex((column) => column.key === "tact") + 1;
   assert.match(String((sheet.getCell(FIRST_DATA_ROW, tactColumn).value as { formula: string }).formula), /^MIN\(/);
   assert.equal(sheet.getCell(FIRST_DATA_ROW + 1, tactColumn).value, 3.3);
+});
+
+test("API 510 export rebuilds the engine input from the saved text and units", async () => {
+  const { api510EngineInput, API510_SPECS, API510_COMPONENTS } = await import("../src/excel/api510-excel.ts");
+  const snapshot = {
+    component: "cylindrical", unitSystem: "metric", pressureUnit: "psi", diameterUnit: "in", actualThicknessUnit: "mm",
+    pressure: "150", diameter: "60", crownRadius: "", sphericalRadius: "", halfApexAngle: "", diameterOrShortSpan: "", attachmentFactor: "",
+    efficiency: "0.85", designTemperature: "150", materialSpec: "SA-516", gradeKey: "", stressMode: "manual", manualStress: "138",
+    originalThickness: "18", previousThickness: "16.5", actualThickness: "15.8", buildYear: "2006", serviceYearsMode: "auto", manualServiceYears: "",
+    previousInspectionYear: "2021", inspectionYearsMode: "manual", manualInspectionYears: "4.5", nextInspectionYears: "5",
+  } as never;
+  const input = api510EngineInput(snapshot, { year: 2026, month: 12 });
+  assert.ok(Math.abs(input.designPressureMpa - 150 * 0.0068947572931783) < 1e-9);
+  assert.ok(Math.abs(input.insideDiameterMm - 1524) < 1e-9);
+  assert.equal(input.allowableStressMpa, 138);
+  assert.equal(input.yearsInService, 20);
+  assert.equal(input.yearsSincePreviousInspection, 4.5);
+  assert.equal(input.minimumThicknessMm, undefined);
+  for (const component of API510_COMPONENTS) {
+    const keys = API510_SPECS[component].columns("metric", undefined).map((column) => column.key);
+    assert.ok(keys.includes("cml") && keys.includes("rA") && keys.includes("tact"), component);
+  }
+  const app = readFileSync(resolve(dirname(fileURLToPath(import.meta.url)), "../src/App.tsx"), "utf8");
+  assert.match(app, /<ExcelDownloadButton spec=\{`api510:\$\{component\}`\}/);
 });

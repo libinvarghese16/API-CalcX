@@ -14,7 +14,10 @@ import {
   calculateApi570PressureDesign, calculateApi570SoilResistivity, calculateApi570TensionTest, calculateApi570Tube, calculateApi570ValveFittings,
   deriveYearsInService, deriveYearsSincePreviousInspection,
 } from "@api-calc-pro/calc-engine";
+import { calculateConicalHead, calculateCylindricalShell, calculateEllipsoidalHead, calculateFlatCircularHead, calculateHemisphericalHead, calculateSphericalShell, calculateTorisphericalHead } from "@api-calc-pro/calc-engine";
 import type { UnitSystem } from "@api-calc-pro/calc-engine";
+import { API510_COMPONENTS, API510_SPECS, api510EngineInput } from "../src/excel/api510-excel.ts";
+import type { Api510InputSnapshot, PressureVesselComponent } from "../src/local-data/models.ts";
 import { addTableSheet, createWorkbook, FIRST_DATA_ROW } from "../src/excel/excel-sheet.ts";
 import { specTable } from "../src/excel/calculator-spec.ts";
 import type { CalculatorExcelSpec } from "../src/excel/calculator-spec.ts";
@@ -102,6 +105,45 @@ const makers: [CalculatorExcelSpec, Maker][] = [
     return { snapshot: { engineInput: input }, result: calculateApi570SoilResistivity(input) };
   }],
 ];
+
+/** API 510: random entered text and units, engine called exactly as App.tsx calls it. */
+function api510Engine(component: PressureVesselComponent, snapshot: Api510InputSnapshot) {
+  const i = api510EngineInput(snapshot, AS_OF);
+  const input = { insideDiameterMm: i.insideDiameterMm, designPressureMpa: i.designPressureMpa, allowableStressMpa: i.allowableStressMpa, jointEfficiency: i.jointEfficiency, originalThicknessMm: i.originalThicknessMm, previousThicknessMm: i.previousThicknessMm, actualThicknessMm: i.actualThicknessMm, yearsInService: i.yearsInService, yearsSincePreviousInspection: i.yearsSincePreviousInspection, nextInspectionYears: i.nextInspectionYears, ...(i.minimumThicknessMm === undefined ? {} : { minimumThicknessMm: i.minimumThicknessMm }) };
+  if (component === "spherical") return calculateSphericalShell(input);
+  if (component === "ellipsoidal") return calculateEllipsoidalHead(input);
+  if (component === "torispherical") return calculateTorisphericalHead({ ...input, crownRadiusMm: i.crownRadiusMm });
+  if (component === "hemispherical") return calculateHemisphericalHead({ ...input, sphericalRadiusMm: i.sphericalRadiusMm });
+  if (component === "conical") return calculateConicalHead({ ...input, outsideDiameterMm: i.insideDiameterMm, halfApexAngleDeg: i.halfApexAngleDeg });
+  if (component === "flat-circular") return calculateFlatCircularHead({ ...input, diameterOrShortSpanMm: i.diameterOrShortSpanMm, attachmentFactor: i.attachmentFactor });
+  return calculateCylindricalShell(input);
+}
+for (const component of API510_COMPONENTS) {
+  makers.push([API510_SPECS[component] as CalculatorExcelSpec, () => {
+    const us = rand() < 0.5;
+    const L = us ? "in" : "mm"; const k = us ? 1 / 25.4 : 1;
+    const f = (v: number) => String(Number(v.toFixed(3)));
+    const h = history();
+    const manualMin = rand() < 0.15;
+    const snapshot = {
+      component, unitSystem: us ? "us-customary" : "metric",
+      pressureUnit: pick(["MPa", "psi", "Bar", "kPa"]), diameterUnit: L, crownRadiusUnit: L, sphericalRadiusUnit: L, diameterOrShortSpanUnit: L,
+      designTemperatureUnit: pick(["C", "F"]), allowableStressUnit: pick(["MPa", "psi"]), originalThicknessUnit: L, previousThicknessUnit: L, actualThicknessUnit: L, minimumThicknessUnit: L,
+      pressure: "", diameter: f(between(300, 3000) * k), crownRadius: f(between(300, 3000) * k), sphericalRadius: f(between(150, 1500) * k),
+      halfApexAngle: pick(["15", "30", "45", "60", "", "95"]), diameterOrShortSpan: f(between(100, 1200) * k), attachmentFactor: pick(["0.3", "0.17", "0.33", "", "0"]),
+      efficiency: pick(["1", "0.85", "0.7", "", "1.1"]), designTemperature: String(between(20, 400, 0)), materialSpec: "SA-516", gradeKey: "SA-516|55|50",
+      stressMode: rand() < 0.3 ? "auto" : "manual", manualStress: String(between(80, 200)),
+      originalThickness: f(h.input.originalThicknessMm * k), previousThickness: f(h.input.previousThicknessMm * k), actualThickness: f(h.input.actualThicknessMm * k),
+      minimumMode: manualMin ? "manual" : "auto", manualMinimumThickness: manualMin ? f(between(1, 10) * k) : "",
+      ...h.snapshot, manualServiceYears: String(between(1, 30)), manualInspectionYears: String(between(1, 10)),
+      nextInspectionYears: pick(["5", "10", "3", "", "3.5", "12", "0", "1"]),
+    } as unknown as Api510InputSnapshot;
+    const pressureValue = { MPa: between(0.2, 10), psi: between(30, 1500), Bar: between(2, 100), kPa: between(200, 10000) }[snapshot.pressureUnit as "MPa"];
+    snapshot.pressure = String(pressureValue);
+    if (snapshot.allowableStressUnit === "psi") snapshot.manualStress = String(between(12000, 29000, 0));
+    return { snapshot, result: api510Engine(component, snapshot) };
+  }]);
+}
 
 function parseCsv(text: string): string[][] {
   const rows: string[][] = []; let row: string[] = []; let cell = ""; let quoted = false;
