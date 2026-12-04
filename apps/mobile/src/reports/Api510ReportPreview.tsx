@@ -1,7 +1,8 @@
-import { Calculator, Check, CircleCheck, Clipboard, FileText, ShieldCheck, TriangleAlert, X } from "lucide-react";
+import { Calculator, Check, CircleCheck, Clipboard, FileDown, FileText, ShieldCheck, TriangleAlert, X } from "lucide-react";
 import { useEffect, useState } from "react";
 import { buildApi510ReportText } from "./api510-report.ts";
 import type { Api510ReportModel, ReportRow } from "./api510-report.ts";
+import { pdfFromApi510Model } from "./report-pdf-adapters.ts";
 
 function ReportRows({ rows }: { rows: ReportRow[] }) {
   return <div className="report-row-grid">{rows.map((row) => <div key={`${row.label}-${row.value}`} className={`report-data-row ${row.emphasis ? `is-${row.emphasis}` : ""}`}><span>{row.label}</span><strong>{row.value}</strong></div>)}</div>;
@@ -36,6 +37,18 @@ export function Api510ReportPreview({ model, onClose, onOpenCalculation, onAppro
   const [approvalNotes, setApprovalNotes] = useState(model.approvalNotes);
   const [approvalConfirmed, setApprovalConfirmed] = useState(false);
   const [submittingApproval, setSubmittingApproval] = useState(false);
+  const [pdfBusy, setPdfBusy] = useState(false);
+  const handlePdf = async () => {
+    setPdfBusy(true);
+    try {
+      const { downloadReportPdf } = await import("./pdf-report.ts");
+      await downloadReportPdf(pdfFromApi510Model(model));
+    } catch (error) {
+      notify(error instanceof Error ? error.message : "The PDF report could not be created.");
+    } finally {
+      setPdfBusy(false);
+    }
+  };
   const hasWarnings = model.issues.some((issue) => issue.severity === "warning");
   useEffect(() => {
     const closeOnEscape = (event: KeyboardEvent) => {
@@ -68,7 +81,7 @@ export function Api510ReportPreview({ model, onClose, onOpenCalculation, onAppro
       <section className="report-preview-shell" role="dialog" aria-modal="true" aria-labelledby="api510-report-title">
         <header className="report-preview-toolbar">
           <div><button className="icon-button" onClick={onClose} aria-label="Close report preview"><X size={19} /></button><div><span>Local text report</span><strong>{model.reportNumber}</strong></div></div>
-          <div>{onOpenCalculation ? <button className="secondary-button" onClick={onOpenCalculation}><Calculator size={17} /> Open calculation</button> : null}{model.workflowStatus === "reviewed" && onApprove ? <button className="secondary-button approve-report-button" onClick={() => setApprovalOpen(true)}><ShieldCheck size={17} /> Approve</button> : null}<button className="primary-button" onClick={handleCopy}><Clipboard size={17} /> Copy report text</button></div>
+          <div>{onOpenCalculation ? <button className="secondary-button" onClick={onOpenCalculation}><Calculator size={17} /> Open calculation</button> : null}{model.workflowStatus === "reviewed" && onApprove ? <button className="secondary-button approve-report-button" onClick={() => setApprovalOpen(true)}><ShieldCheck size={17} /> Approve</button> : null}<button className="secondary-button" onClick={handleCopy}><Clipboard size={17} /> Copy report text</button><button className="primary-button" disabled={pdfBusy} onClick={() => void handlePdf()}><FileDown size={17} /> {pdfBusy ? "Preparing…" : "Download PDF"}</button></div>
         </header>
         <div className="report-preview-scroll">
           <article className="report-document">

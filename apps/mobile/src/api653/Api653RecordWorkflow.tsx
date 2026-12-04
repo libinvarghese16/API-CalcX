@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useState } from "react";
-import { Calculator, Check, CircleCheck, Clipboard, FileText, HardDrive, ShieldCheck, TriangleAlert, X } from "lucide-react";
+import { Calculator, Check, CircleCheck, Clipboard, FileDown, FileText, HardDrive, ShieldCheck, TriangleAlert, X } from "lucide-react";
+import { pdfFromWorkflow } from "../reports/report-pdf-adapters.ts";
 
 import { createApi653CalculationFingerprint } from "../local-data/calculation-workflow.ts";
 import type {
@@ -104,6 +105,22 @@ export function Api653RecordWorkflow({ calculatorId, calculatorLabel, defaultAss
   const project = projects.find((candidate) => candidate.id === (record?.projectId ?? projectId));
   const reportNumber = record ? `API653-${record.id.slice(-8).toUpperCase()}-R${record.workflow.revision}` : "API653-LIVE-DRAFT";
   const calculationWarning = result.issues.find((issue) => issue.severity === "warning");
+  const [pdfBusy, setPdfBusy] = useState(false);
+  const downloadPdf = async () => {
+    setPdfBusy(true);
+    try {
+      const { downloadReportPdf } = await import("../reports/pdf-report.ts");
+      await downloadReportPdf(pdfFromWorkflow({
+        standard: "API 653", calculatorLabel, definition: reportDefinition, title, assetTag, assetName, reportNumber, project,
+        preparedBy, status: record?.status ?? "draft", workflow: record?.workflow, updatedAt: record?.updatedAt,
+        unitSystem: inputSnapshot.unitSystem, result,
+      }));
+    } catch (error) {
+      notify(error instanceof Error ? error.message : "The PDF report could not be created.");
+    } finally {
+      setPdfBusy(false);
+    }
+  };
 
   const openSave = () => {
     if (!activeProjects.length && !record) { notify("Create a local project before saving this API 653 calculation."); onNeedProject(); return; }
@@ -156,7 +173,7 @@ export function Api653RecordWorkflow({ calculatorId, calculatorLabel, defaultAss
 
     {reviewOpen && record ? <div className="modal-backdrop" role="presentation"><section className="modal-card review-modal" role="dialog" aria-modal="true" aria-labelledby="api653-review-title"><div className="modal-heading"><div><p className="eyebrow">Controlled engineering check</p><h2 id="api653-review-title">Review API 653 calculation</h2><p>{reportNumber}</p></div><button className="icon-button" onClick={() => setReviewOpen(false)} aria-label="Close API 653 review"><X size={19} /></button></div><div className="reviewer-form-grid"><label><span>Reviewer name *</span><input value={reviewerName} onChange={(event) => setReviewerName(event.target.value)} autoComplete="name" /></label><label className="full"><span>Review notes</span><textarea value={reviewNotes} onChange={(event) => setReviewNotes(event.target.value)} rows={4} /></label></div><label className={`review-confirmation ${reviewConfirmed ? "is-checked" : ""}`}><input type="checkbox" checked={reviewConfirmed} onChange={(event) => setReviewConfirmed(event.target.checked)} /><span><b>{reviewConfirmed ? <Check size={17} /> : null}</b><strong>I confirm the visible inputs, units, equation basis, and results were reviewed.</strong><small>This local workflow record does not replace the organization’s engineering authority.</small></span></label><div className="modal-actions"><button className="secondary-button" onClick={() => setReviewOpen(false)}>Cancel</button><button className="primary-button" onClick={submitReview} disabled={!reviewerName.trim() || !reviewConfirmed}><ShieldCheck size={17} /> Record review</button></div></section></div> : null}
 
-    {reportOpen ? <div className="report-preview-backdrop" role="presentation"><section className="report-preview-shell" role="dialog" aria-modal="true" aria-labelledby="api653-report-title"><header className="report-preview-toolbar"><div><button className="icon-button" onClick={() => setReportOpen(false)} aria-label="Close API 653 report"><X size={19} /></button><div><span>Local text report</span><strong>{reportNumber}</strong></div></div><div>{record?.status === "reviewed" && !dirty ? <button className="secondary-button approve-report-button" onClick={() => setApprovalOpen(true)}><ShieldCheck size={17} /> Approve</button> : null}<button className="primary-button" onClick={() => void copyText(reportText).then(() => notify("API 653 report text copied.")).catch(() => notify("Report text could not be copied on this device."))}><Clipboard size={17} /> Copy report text</button></div></header><div className="report-preview-scroll"><article className="report-document">
+    {reportOpen ? <div className="report-preview-backdrop" role="presentation"><section className="report-preview-shell" role="dialog" aria-modal="true" aria-labelledby="api653-report-title"><header className="report-preview-toolbar"><div><button className="icon-button" onClick={() => setReportOpen(false)} aria-label="Close API 653 report"><X size={19} /></button><div><span>Local text report</span><strong>{reportNumber}</strong></div></div><div>{record?.status === "reviewed" && !dirty ? <button className="secondary-button approve-report-button" onClick={() => setApprovalOpen(true)}><ShieldCheck size={17} /> Approve</button> : null}<button className="secondary-button" onClick={() => void copyText(reportText).then(() => notify("API 653 report text copied.")).catch(() => notify("Report text could not be copied on this device."))}><Clipboard size={17} /> Copy report text</button><button className="primary-button" disabled={pdfBusy} onClick={() => void downloadPdf()}><FileDown size={17} /> {pdfBusy ? "Preparing…" : "Download PDF"}</button></div></header><div className="report-preview-scroll"><article className="report-document">
       <header className="report-document-header"><div className="report-brand"><div><img src="/brand/apicalcx-logo.svg" alt="ApicalCX" /><span><small>Asset integrity calculation record</small></span></div><b>API 653</b></div><div className="report-title-block"><div><p>{reportDefinition.reportKind}</p><h1 id="api653-report-title">{title}</h1><span>{assetTag} · {assetName}</span></div><div className={`report-status-stamp ${result.ok ? "is-valid" : "is-error"} is-${record?.status ?? "draft"}`}><small>Workflow status</small><strong>{(record?.status ?? "draft").toUpperCase()}</strong><span>{reportNumber}</span></div></div><div className="report-meta-strip"><span><small>Project</small><strong>{project?.name ?? "Unsaved live calculation"}</strong></span><span><small>Prepared by</small><strong>{preparedBy || "Not recorded"}</strong></span><span><small>Updated</small><strong>{formatDate(record?.updatedAt)}</strong></span></div></header>
       <section className="report-callout"><div>{result.ok && !calculationWarning ? <CircleCheck size={22} /> : <TriangleAlert size={22} />}</div><span><strong>{!result.ok ? "Calculation requires input review" : calculationWarning ? "Engineering scope review required" : "Calculation completed"}</strong><p>{calculationWarning?.message ?? "The report uses the same calculated results displayed by the calculator."}</p></span></section>
       <div className="report-section-grid two-column"><ReportSection index="01" eyebrow="Calculation basis" title={reportDefinition.basisTitle} rows={reportDefinition.basisRows} /><ReportSection index="02" eyebrow="Inspection history" title={reportDefinition.inspectionTitle} rows={reportDefinition.inspectionRows} /></div>

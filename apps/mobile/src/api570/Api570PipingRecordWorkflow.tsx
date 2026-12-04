@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useState } from "react";
-import { Calculator, Check, CircleCheck, Clipboard, FileText, HardDrive, ShieldCheck, TriangleAlert, X } from "lucide-react";
+import { Calculator, Check, CircleCheck, Clipboard, FileDown, FileText, HardDrive, ShieldCheck, TriangleAlert, X } from "lucide-react";
+import { pdfFromWorkflow } from "../reports/report-pdf-adapters.ts";
 import { formatDisplayNumber } from "../display-precision.ts";
 import { createApi570CalculationFingerprint } from "../local-data/calculation-workflow.ts";
 import type {
@@ -129,6 +130,22 @@ export function Api570RecordWorkflow({ calculatorId, calculatorLabel, defaultAss
   const project = projects.find((candidate) => candidate.id === (record?.projectId ?? projectId));
   const reportNumber = record ? `API570-${record.id.slice(-8).toUpperCase()}-R${record.workflow.revision}` : "API570-LIVE-DRAFT";
   const calculationWarning = result.issues.find((issue) => issue.severity === "warning");
+  const [pdfBusy, setPdfBusy] = useState(false);
+  const downloadPdf = async () => {
+    setPdfBusy(true);
+    try {
+      const { downloadReportPdf } = await import("../reports/pdf-report.ts");
+      await downloadReportPdf(pdfFromWorkflow({
+        standard: "API 570", calculatorLabel, definition: reportDefinition, title, assetTag, assetName, reportNumber, project,
+        preparedBy, status: record?.status ?? "draft", workflow: record?.workflow, updatedAt: record?.updatedAt,
+        unitSystem: inputSnapshot.unitSystem, result,
+      }));
+    } catch (error) {
+      notify(error instanceof Error ? error.message : "The PDF report could not be created.");
+    } finally {
+      setPdfBusy(false);
+    }
+  };
 
   const openSave = () => {
     if (!activeProjects.length && !record) {
@@ -243,7 +260,7 @@ export function Api570RecordWorkflow({ calculatorId, calculatorLabel, defaultAss
       </section></div> : null}
 
       {reportOpen ? <div className="report-preview-backdrop" role="presentation"><section className="report-preview-shell" role="dialog" aria-modal="true" aria-labelledby="api570-report-title">
-        <header className="report-preview-toolbar"><div><button className="icon-button" onClick={() => setReportOpen(false)} aria-label="Close API 570 report"><X size={19} /></button><div><span>Local text report</span><strong>{reportNumber}</strong></div></div><div>{record?.status === "reviewed" && !dirty ? <button className="secondary-button approve-report-button" onClick={() => setApprovalOpen(true)}><ShieldCheck size={17} /> Approve</button> : null}<button className="primary-button" onClick={() => void copyText(reportText).then(() => notify("API 570 report text copied. No PDF or copyrighted content was created.")).catch(() => notify("Report text could not be copied on this device."))}><Clipboard size={17} /> Copy report text</button></div></header>
+        <header className="report-preview-toolbar"><div><button className="icon-button" onClick={() => setReportOpen(false)} aria-label="Close API 570 report"><X size={19} /></button><div><span>Local text report</span><strong>{reportNumber}</strong></div></div><div>{record?.status === "reviewed" && !dirty ? <button className="secondary-button approve-report-button" onClick={() => setApprovalOpen(true)}><ShieldCheck size={17} /> Approve</button> : null}<button className="secondary-button" onClick={() => void copyText(reportText).then(() => notify("API 570 report text copied. No PDF or copyrighted content was created.")).catch(() => notify("Report text could not be copied on this device."))}><Clipboard size={17} /> Copy report text</button><button className="primary-button" disabled={pdfBusy} onClick={() => void downloadPdf()}><FileDown size={17} /> {pdfBusy ? "Preparing…" : "Download PDF"}</button></div></header>
         <div className="report-preview-scroll"><article className="report-document">
           <header className="report-document-header"><div className="report-brand"><div><img src="/brand/apicalcx-logo.svg" alt="ApicalCX" /><span><small>Asset integrity calculation record</small></span></div><b>API 570</b></div><div className="report-title-block"><div><p>{reportDefinition.reportKind}</p><h1 id="api570-report-title">{title}</h1><span>{assetTag} · {assetName}</span></div><div className={`report-status-stamp ${result.ok ? "is-valid" : "is-error"} is-${record?.status ?? "draft"}`}><small>Workflow status</small><strong>{(record?.status ?? "draft").toUpperCase()}</strong><span>{reportNumber}</span></div></div><div className="report-meta-strip"><span><small>Project</small><strong>{project?.name ?? "Unsaved live calculation"}</strong></span><span><small>Prepared by</small><strong>{preparedBy || "Not recorded"}</strong></span><span><small>Updated</small><strong>{formatDate(record?.updatedAt)}</strong></span></div></header>
           <section className="report-callout"><div>{result.ok && !calculationWarning ? <CircleCheck size={22} /> : <TriangleAlert size={22} />}</div><span><strong>{!result.ok ? "Calculation requires input review" : calculationWarning ? "Engineering scope review required" : "Calculation completed"}</strong><p>{calculationWarning?.message ?? "The report uses the same calculated results displayed by the calculator."}</p></span></section>
