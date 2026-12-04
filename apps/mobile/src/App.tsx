@@ -863,8 +863,8 @@ function HomePage({ openCalculator, openModuleLibrary, openAllCalculatorLibrarie
               <button className="ghost-light-button" onClick={openAllCalculatorLibraries}>Browse library</button>
             </div>
           </div>
-          <div className="hero-visual" aria-label="Engineering vessel and piping blueprint">
-            <img src="/brand/engineering-blueprint.png" alt="Original engineering blueprint showing a storage tank, vessel and piping" />
+          <div className="hero-visual" aria-label="Inspection blueprint of a storage tank, pressure vessel and piping">
+            <img src="/brand/inspection-blueprint.svg" alt="Blueprint of a storage tank, pressure vessel and piping with CML thickness and remaining-life markers" />
           </div>
         </article>
       </section>
