@@ -92,6 +92,7 @@ import {
   X,
   Zap,
 } from "lucide-react";
+import { lifeToneClass } from "./components/life-tone.ts";
 import type { LucideIcon } from "lucide-react";
 import { Capacitor } from "@capacitor/core";
 import { App as NativeApp } from "@capacitor/app";
@@ -1760,7 +1761,7 @@ function CalculatorPreview({ onBack, onNeedProject, notify, projects, initialCal
           <div className="result-card">
             <div className="result-card-top"><span className="status-pulse" /> Calculation results <small>{result.ok ? "Calculated" : "Check inputs"}</small></div>
             <div className="result-primary-grid">
-              <div className="result-primary"><p>Remaining life</p><div className="result-primary-value"><strong>{result.ok ? formatDisplayNumber(result.remainingLifeYears) : "—"}</strong><span>yr</span></div></div>
+              <div className="result-primary"><p>Remaining life</p><div className={`result-primary-value${result.ok ? lifeToneClass(result.remainingLifeYears, result.governingCorrosionRateMmPerYear) : ""}`}><strong>{result.ok ? formatDisplayNumber(result.remainingLifeYears) : "—"}</strong><span>yr</span></div></div>
               <div className="result-primary"><p>Required thickness</p><div className="result-primary-value"><strong>{result.ok ? formatDisplayNumber(requiredThickness) : "—"}</strong><span>{resultLengthUnit}</span></div></div>
             </div>
             <div className="result-comparison"><span>Measured thickness<strong>{Number.isFinite(measuredThickness) ? `${formatDisplayNumber(measuredThickness)} ${resultLengthUnit}` : "—"}</strong></span><span>Thickness margin<strong>{thicknessMargin === null ? "—" : `${formatDisplayNumber(thicknessMargin)} ${resultLengthUnit}`}</strong></span></div>

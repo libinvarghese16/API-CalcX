@@ -30,6 +30,7 @@ import type {
   UnitSystem,
 } from "@api-calc-pro/calc-engine";
 import { ArrowLeft, CircleCheck, FileSpreadsheet, Gauge, Info, RotateCcw, ShieldCheck, TriangleAlert, Wrench } from "lucide-react";
+import { lifeToneClass } from "../components/life-tone.ts";
 import { formatDisplayNumber } from "../display-precision.ts";
 import { Api570PipingRecordWorkflow } from "./Api570PipingRecordWorkflow.tsx";
 import { Api570MaterialStressFields } from "./Api570MaterialStressFields.tsx";
@@ -415,7 +416,7 @@ export function Api570PipingCalculator({ onBack, onNeedProject, notify, projects
         <aside className="result-column">
           <section className="result-card">
             <div className="result-card-top"><Gauge size={17} /> Calculation results <small>{result.ok ? "Calculated" : "Check inputs"}</small></div>
-            <div className="result-primary-grid"><div className="result-primary"><p>{lifeResultLabel}</p><div className="result-primary-value"><strong>{formatDisplayNumber(result.remainingLifeYears)}</strong><span>yr</span></div></div><div className="result-primary"><p>Required thickness</p><div className="result-primary-value"><strong>{formatOutput(result.requiredThicknessMm, "length", unitSystem)}</strong><span>{lengthUnit}</span></div></div></div>
+            <div className="result-primary-grid"><div className="result-primary"><p>{lifeResultLabel}</p><div className={`result-primary-value${lifeToneClass(result.remainingLifeYears, result.governingCorrosionRateMmPerYear)}`}><strong>{formatDisplayNumber(result.remainingLifeYears)}</strong><span>yr</span></div></div><div className="result-primary"><p>Required thickness</p><div className="result-primary-value"><strong>{formatOutput(result.requiredThicknessMm, "length", unitSystem)}</strong><span>{lengthUnit}</span></div></div></div>
             <div className="result-comparison"><span>Calculated required thickness<strong>{formatOutput(result.requiredThicknessMm, "length", unitSystem)} {lengthUnit}</strong></span><span>Structural minimum<strong>{formatOutput(result.api574StructuralThicknessMmUsed, "length", unitSystem)} {lengthUnit}</strong></span></div>
             <div className="result-comparison"><span>Alert thickness<strong>{formatOutput(result.api574AlertThicknessMmUsed, "length", unitSystem)} {lengthUnit}</strong></span><span>Governing minimum used<strong>{formatOutput(result.minimumThicknessUsedMm, "length", unitSystem)} {lengthUnit}</strong></span></div>
             <div className="result-comparison"><span>Current thickness<strong>{formatOutput(unitValue(fields.actualThickness), "length", unitSystem)} {lengthUnit}</strong></span><span>Selected field<strong>{result.api574ThicknessBasisUsed}</strong></span></div>
