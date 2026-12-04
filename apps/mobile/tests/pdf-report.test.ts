@@ -59,3 +59,11 @@ test("sign-off is Prepared by and Reviewed by only, at the bottom of the page", 
   const positions = [...raw.matchAll(/([\d.]+) ([\d.]+) Td\s*\(REVIEWED BY\)/g)].map((m) => Number(m[2]));
   assert.ok(positions.length === 1 && positions[0]! < 100, `REVIEWED BY near the bottom (pt from bottom): ${positions}`);
 });
+
+test("the on-screen report uses the same one-page design as the PDF", () => {
+  for (const file of ["../src/reports/Api510ReportPreview.tsx", "../src/api570/Api570PipingRecordWorkflow.tsx", "../src/api653/Api653RecordWorkflow.tsx"]) {
+    const source = readFileSync(new URL(file, import.meta.url), "utf8");
+    assert.match(source, /<ReportSheet report=/, file);
+    assert.doesNotMatch(source, /className="report-document"/, file);
+  }
+});
