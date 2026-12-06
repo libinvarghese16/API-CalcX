@@ -44,8 +44,8 @@ test("matches the captured protected original-web API 570 B31.3 piping result", 
   approximately(result.hydrostaticTestPressureMpa, 3);
   approximately(result.pneumaticTestPressureMpa, 2.2);
   approximately(result.projectedThicknessMm, 15.100000000000001);
-  approximately(result.futureMawpThicknessMm, 15.100000000000001);
-  approximately(result.futureMawpMpa, 9.035426679823026);
+  approximately(result.futureMawpThicknessMm, 14.4, 1e-9); // API 570 7.5: 15.8 - 2 x 0.14 x 5
+  approximately(result.futureMawpMpa, 8.497569345152987, 1e-9);
 });
 
 test("produces the same SI result from equivalent U.S. customary field values", () => {
@@ -198,6 +198,6 @@ test("normalizes the protected future interval to 1 through 20 years", () => {
   const result = calculateApi570Piping({ ...originalWebGoldenInput, nextInspectionYears: 30 });
   assert.equal(result.intervalYears, 20);
   approximately(result.projectedThicknessMm, 13);
-  approximately(result.futureMawpThicknessMm, 13.000000000000004);
+  approximately(result.futureMawpThicknessMm, 10.2, 1e-9);
   assert.ok(result.issues.some((issue) => issue.code === "inspection-interval-normalized"));
 });
