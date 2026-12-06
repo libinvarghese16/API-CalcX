@@ -38,6 +38,8 @@ export interface Api653IntervalSelections {
   creditRateMmPerYear: string;
   /** Initial bottom thickness for the Table 6.1 credit, mm. Blank = original thickness from the calculator. */
   initialBottomThicknessMm: string;
+  /** Table 6.1 (v) initial-thickness credit is applied only when selected. */
+  thicknessCredit: boolean;
   newBottomWithHistory: boolean;
   productExemptFromCap: boolean;
   shellRateUnknown: boolean;
@@ -59,6 +61,7 @@ export function createApi653IntervalSelections(): Api653IntervalSelections {
     stainlessBottom: false,
     creditRateMmPerYear: "",
     initialBottomThicknessMm: "",
+    thicknessCredit: false,
     newBottomWithHistory: false,
     productExemptFromCap: false,
     shellRateUnknown: false,
@@ -89,6 +92,7 @@ export function normalizeApi653IntervalSelections(raw: unknown): Api653IntervalS
     stainlessBottom: flag(source.stainlessBottom, base.stainlessBottom),
     creditRateMmPerYear: text(source.creditRateMmPerYear, base.creditRateMmPerYear),
     initialBottomThicknessMm: text(source.initialBottomThicknessMm, base.initialBottomThicknessMm),
+    thicknessCredit: flag(source.thicknessCredit, base.thicknessCredit),
     newBottomWithHistory: flag(source.newBottomWithHistory, base.newBottomWithHistory),
     productExemptFromCap: flag(source.productExemptFromCap, base.productExemptFromCap),
     shellRateUnknown: flag(source.shellRateUnknown, base.shellRateUnknown),
@@ -119,10 +123,12 @@ export interface Api653IntervalContext {
   shortTermRateMmPerYear: number;
   longRateAvailable: boolean;
   shortRateAvailable: boolean;
+  /** True when the record has a previous inspection (the component is not at its first service interval). */
+  inServiceHistory?: boolean;
 }
 
-export type Api653IntervalState = "incomplete" | "below-minimum" | "acceptable" | "acceptable-review" | "rbi";
-export type Api653GoverningTerm = "rca-4n" | "five-year" | "rca-2n" | "fifteen-year" | "rate-unknown" | "initial-table-6-1" | "initial-cap" | "bottom-life" | "subsequent-cap" | "rbi" | "none";
+export type Api653IntervalState = "incomplete" | "below-minimum" | "acceptable" | "acceptable-review" | "action-required" | "rbi";
+export type Api653GoverningTerm = "rca-4n" | "five-year" | "rca-2n" | "fifteen-year" | "rate-unknown" | "initial-table-6-1" | "initial-cap" | "initial-bottom-life" | "bottom-life" | "subsequent-cap" | "rbi" | "none";
 
 export interface Api653IntervalFinding { id: string; severity: Api653FindingSeverity; title: string; detail: string; clauses: string }
 export interface Api653IntervalDerivationRow { label: string; rule: string; value: string; clause: string; governing?: boolean }
@@ -169,7 +175,7 @@ export function api653InitialCredits(selections: Api653IntervalSelections, initi
   if (selections.cathodicProtection) credits.push({ label: "Soil-side cathodic protection (API RP 651)", years: 5, clause: "Table 6.1 (iii)" });
   if (selections.releasePreventionBarrier) credits.push({ label: "Release prevention barrier (API 650 Annex I)", years: 10, clause: "Table 6.1 (iv)" });
   const rate = parse(selections.creditRateMmPerYear) ?? DEFAULT_CREDIT_RATE;
-  if (initialThicknessMm > 6 && rate > 0) credits.push({ label: `Initial bottom thickness credit (${fmt(initialThicknessMm)} − 6.0) ÷ ${fmt(rate, 3)}`, years: (initialThicknessMm - 6) / rate, clause: "Table 6.1 (v)" });
+  if (selections.thicknessCredit && initialThicknessMm > 6 && rate > 0) credits.push({ label: `Initial bottom thickness credit (${fmt(initialThicknessMm)} − 6.0) ÷ ${fmt(rate, 3)}`, years: (initialThicknessMm - 6) / rate, clause: "Table 6.1 (v)" });
   if (selections.stainlessBottom) credits.push({ label: "Stainless steel bottom (Annex SC with S or X), low-risk environments", years: 10, clause: "Table 6.1 (vi)" });
   return credits;
 }
@@ -227,6 +233,12 @@ export function evaluateApi653InspectionInterval(context: Api653IntervalContext,
       const table = 10 + initialCredits.reduce((sum, credit) => sum + credit.years, 0);
       internalIntervalYears = Math.min(table, internalCapYears);
       internalGoverning = table > internalCapYears ? "initial-cap" : "initial-table-6-1";
+      // App safety rule: Table 6.1 does not use Table 4.4, but where a measured
+      // rate shows the bottom reaching its minimum sooner, the measured life governs.
+      if (remainingLifeYears !== null && remainingLifeYears < internalIntervalYears) {
+        internalIntervalYears = remainingLifeYears;
+        internalGoverning = "initial-bottom-life";
+      }
     } else {
       const life = remainingLifeYears ?? Number.POSITIVE_INFINITY;
       internalIntervalYears = Math.min(life, internalCapYears);
@@ -257,7 +269,8 @@ export function evaluateApi653InspectionInterval(context: Api653IntervalContext,
       derivation.push({ label: "Initial internal — base", rule: "From initial service", value: "10 yr", clause: "6.4.2.1.1" });
       for (const credit of initialCredits) derivation.push({ label: "Table 6.1 credit", rule: credit.label, value: `+${fmt(credit.years)} yr`, clause: credit.clause });
       derivation.push({ label: "Maximum without / with RPB", rule: selections.releasePreventionBarrier ? "Release prevention barrier fitted" : "No release prevention barrier", value: `${internalCapYears} yr`, clause: "6.4.2.1.1", governing: internalGoverning === "initial-cap" });
-      derivation.push({ label: "Initial internal interval", rule: "min(10 + credits, cap)", value: `${fmt(internalIntervalYears ?? 0)} yr`, clause: "6.4.2.1.1 · Table 6.1", governing: true });
+      if (internalGoverning === "initial-bottom-life") derivation.push({ label: "Measured bottom life (app safety rule)", rule: `(${fmt(context.actualThicknessMm)} − ${fmt(context.minimumThicknessMm)}) ÷ ${fmt(rate, 3)}`, value: `${fmt(remainingLifeYears ?? 0)} yr`, clause: "4.4.5.1", governing: true });
+      derivation.push({ label: "Initial internal interval", rule: internalGoverning === "initial-bottom-life" ? "min(10 + credits, cap, measured bottom life)" : "min(10 + credits, cap)", value: `${fmt(internalIntervalYears ?? 0)} yr`, clause: "6.4.2.1.1 · Table 6.1", governing: true });
     } else {
       derivation.push({ label: "Bottom life to Table 4.4 minimum", rule: openEnded ? "No measurable rate — open-ended" : `(t gov − MRT min) ÷ (StPr + UPr) = (${fmt(context.actualThicknessMm)} − ${fmt(context.minimumThicknessMm)}) ÷ ${fmt(rate, 3)}`, value: remainingLifeYears === null ? "—" : `${fmt(remainingLifeYears)} yr`, clause: "4.4.5.1 · 6.4.2.2.1", governing: internalGoverning === "bottom-life" });
       derivation.push({ label: "Maximum without / with RPB", rule: selections.releasePreventionBarrier ? "Release prevention barrier fitted" : "No release prevention barrier", value: `${internalCapYears} yr`, clause: "6.4.2.2.1", governing: internalGoverning === "subsequent-cap" });
@@ -291,7 +304,8 @@ export function evaluateApi653InspectionInterval(context: Api653IntervalContext,
       references.add("rbi");
     } else if (useInitial) {
       findings.push({ id: "initial", severity: "pass", title: `Initial internal interval ${fmt(internalIntervalYears ?? 0)} years (Table 6.1)`, detail: `10 years plus cumulative safeguard credits, capped at ${internalCapYears} years${selections.releasePreventionBarrier ? " with a release prevention barrier" : " without a release prevention barrier"}. Table 4.4 limits do not apply when setting the initial interval this way.`, clauses: "6.4.2.1.1 · Table 6.1" });
-      if (remainingLifeYears !== null && internalIntervalYears !== null && remainingLifeYears < internalIntervalYears) findings.push({ id: "initial-vs-life", severity: "review", title: "Measured bottom life is shorter than the Table 6.1 interval", detail: `Projected life to the Table 4.4 minimum is ${fmt(remainingLifeYears)} yr. Table 6.1 does not use Table 4.4, but this data suggests an earlier inspection or a subsequent-interval assessment.`, clauses: "6.4.2.1.1 · 4.4.5.1" });
+      if (internalGoverning === "initial-bottom-life") findings.push({ id: "initial-vs-life", severity: "review", title: "Measured bottom life is shorter than the Table 6.1 interval — measured life used", detail: `The measured rate takes the bottom to its minimum (${fmt(context.minimumThicknessMm)} mm) in ${fmt(remainingLifeYears ?? 0)} yr, before the Table 6.1 interval. Table 6.1 itself does not apply Table 4.4, so this is an app safety rule: the shorter, measured life is used.`, clauses: "6.4.2.1.1 · 4.4.5.1" });
+      if (context.inServiceHistory) findings.push({ id: "initial-not-applicable", severity: "stop", title: "Initial interval does not fit this record", detail: "Table 6.1 applies from the first service of a new tank or a newly installed bottom. This record has a previous inspection and a measured corrosion rate, so the next internal interval is a subsequent interval (6.4.2.2.1). Select Subsequent, or tick the new-bottom option if the bottom was replaced.", clauses: "6.4.2.1 · 6.4.2.2.1" });
       if (!parse(selections.creditRateMmPerYear)) findings.push({ id: "credit-rate", severity: "info", title: "Thickness credit uses 0.375 mm/yr", detail: "The default rate for the initial-thickness credit; a similar-service rate per Annex H may be used instead.", clauses: "Table 6.1 note · Annex H" });
     } else {
       findings.push({ id: "subsequent", severity: internalGoverning === "bottom-life" && (remainingLifeYears ?? 99) < 5 ? "review" : "pass", title: `Subsequent internal interval ${fmt(internalIntervalYears ?? 0)} years`, detail: `Set so the minimum remaining thickness at the next inspection (MRT) stays at or above the governing minimum (${fmt(context.minimumThicknessMm)} mm), capped at ${internalCapYears} years. Unlike API 510/570 there is no half-life rule here — Or runs to the MRT limit.`, clauses: "4.4.5.1 · 6.4.2.2.1" });
@@ -322,11 +336,13 @@ export function evaluateApi653InspectionInterval(context: Api653IntervalContext,
   if (selections.changeOfService) { findings.push({ id: "change-of-service", severity: "review", title: "Change of service", detail: "Reassess intervals for the new product; internal corrosion rates may come from a similar service assessment (Annex H). Review brittle fracture, shell t min (specific gravity, temperature) and venting.", clauses: "6.2.1(l) · 6.4.2.2.1 · Annex H" }); references.add("similar-service"); }
   if (selections.insulated) findings.push({ id: "insulated", severity: "info", title: "Insulated tank", detail: "Remove insulation only to the extent needed to assess the shell or roof at the external inspection.", clauses: "6.3.2.2" });
   if (selections.cathodicProtection) { findings.push({ id: "cp", severity: "info", title: "Cathodic protection surveys", detail: "Periodic surveys per API RP 651, reviewed by the owner/operator, by competent personnel. Effective CP allows UPr = 0 in the MRT calculation.", clauses: "6.3.4 · 4.4.5.1" }); }
+  if (projectedMrtMm !== null && projectedMrtMm < context.minimumThicknessMm - 1e-9) findings.push({ id: "mrt-below", severity: "stop", title: "Projected MRT falls below the minimum at this interval", detail: `At ${fmt(internalIntervalYears ?? 0)} yr the bottom would be ${fmt(projectedMrtMm)} mm against ${fmt(context.minimumThicknessMm)} mm. Line, repair or replace the bottom, or shorten the interval.`, clauses: "4.4.5.1 · 4.4.5.3" });
   findings.push({ id: "routine", severity: "info", title: "Routine in-service inspection — monthly", detail: "Close visual from the ground by owner/operator personnel at least monthly: leaks, distortion, settlement, corrosion, foundation, coatings, insulation and appurtenances.", clauses: "6.3.1.1 · 6.3.1.2 · 6.3.1.3" });
   findings.push({ id: "records", severity: "record", title: "Records to update", detail: "Construction, inspection history and repair/alteration records; reports include shell and bottom thickness, corrosion rates, remaining life and next inspection dates with recommended intervals.", clauses: "6.8 · 6.9" });
   findings.push({ id: "other-damage", severity: "info", title: "Thickness life is not the only basis", detail: "Settlement (Annex B), brittle fracture (Section 5), foundation, weld defects and leakage can need earlier action regardless of calculated life.", clauses: "4.5 · 5 · Annex B" });
 
-  if (state === "acceptable" && findings.some((f) => f.severity === "review" || f.severity === "stop")) state = "acceptable-review";
+  if (state === "acceptable" && findings.some((f) => f.severity === "stop")) state = "action-required";
+  else if (state === "acceptable" && findings.some((f) => f.severity === "review")) state = "acceptable-review";
   return {
     state, remainingLifeYears, remainingLifeOpenEnded: openEnded, routineMonths: 1,
     externalIntervalYears, externalGoverning, utIntervalYears, utGoverning,

@@ -27,9 +27,9 @@ test("shell: unknown rate → 5-yr UT and external (6.3.3.2 a)", () => {
 });
 
 test("Table 6.1 credits: code example 8 mm + RPB + reinforced lining → 10 + 5 + 10 + 5.33 = 30 cap", () => {
-  const credits = api653InitialCredits(sel({ releasePreventionBarrier: true, lining: "reinforced" }), 8);
+  const credits = api653InitialCredits(sel({ releasePreventionBarrier: true, lining: "reinforced", thicknessCredit: true }), 8);
   close(credits.reduce((s, c) => s + c.years, 0), 5 + 10 + 2 / 0.375, 1e-9);
-  const r = evaluateApi653InspectionInterval(ctx("bottom", 6, 2.54, 0.1, { originalThicknessMm: 8 }), sel({ internalStage: "initial", releasePreventionBarrier: true, lining: "reinforced" }));
+  const r = evaluateApi653InspectionInterval(ctx("bottom", 6, 2.54, 0.1, { originalThicknessMm: 8 }), sel({ internalStage: "initial", releasePreventionBarrier: true, lining: "reinforced", thicknessCredit: true }));
   close(r.internalIntervalYears, 30); assert.equal(r.internalGoverning, "initial-cap");
   // without RPB: 10 + 5 (CP) + 2 (thin film) = 17
   close(evaluateApi653InspectionInterval(ctx("bottom", 6, 2.54, 0.1, { originalThicknessMm: 6 }), sel({ internalStage: "initial", cathodicProtection: true, lining: "thin-film" })).internalIntervalYears, 17);
@@ -64,4 +64,22 @@ test("RBI, below minimum, roof and normalization", () => {
   const n = normalizeApi653IntervalSelections({ basis: "x", lining: "reinforced", deferralChecks: ["a", "zz", 3] })!;
   assert.equal(n.basis, "conventional"); assert.equal(n.lining, "reinforced"); assert.deepEqual(n.deferralChecks, ["a"]);
   assert.equal(normalizeApi653IntervalSelections(null), undefined);
+});
+
+test("thickness credit is opt-in: 8 mm bottom with nothing ticked stays at 10 years", () => {
+  close(evaluateApi653InspectionInterval(ctx("bottom", 8, 2.54, 0.1, { originalThicknessMm: 8 }), sel({ internalStage: "initial" })).internalIntervalYears, 10);
+  close(evaluateApi653InspectionInterval(ctx("bottom", 8, 2.54, 0.1, { originalThicknessMm: 8 }), sel({ internalStage: "initial", thicknessCredit: true })).internalIntervalYears, 10 + 2 / 0.375, 1e-9);
+});
+
+test("user screenshot case: 5.80 mm, min 2.54, 0.320 mm/yr, previous inspection → subsequent 10.19 yr; initial is limited and stopped", () => {
+  const c = ctx("bottom", 5.8, 2.54, 0.32, { originalThicknessMm: 8, previousThicknessMm: 7.4, shortRateAvailable: true, shortTermRateMmPerYear: 0.32, longTermRateMmPerYear: 0.11, inServiceHistory: true });
+  const sub = evaluateApi653InspectionInterval(c, sel());
+  close(sub.remainingLifeYears, 3.26 / 0.32, 1e-9); close(sub.internalIntervalYears, 3.26 / 0.32, 1e-9); close(sub.projectedMrtMm, 2.54, 1e-9);
+  assert.equal(sub.internalGoverning, "bottom-life");
+  const init = evaluateApi653InspectionInterval(c, sel({ internalStage: "initial", thicknessCredit: true }));
+  close(init.internalIntervalYears, 3.26 / 0.32, 1e-9); // never 15.33
+  assert.equal(init.internalGoverning, "initial-bottom-life");
+  assert.ok(init.findings.some((f) => f.id === "initial-not-applicable" && f.severity === "stop"));
+  assert.equal(init.state, "action-required");
+  assert.ok(!init.findings.some((f) => f.id === "mrt-below"));
 });

@@ -235,6 +235,7 @@ export function Api653PlateRemainingLifeCalculator({ onBack, variant, projects, 
     remainingLifeYears: annularResult.remainingLifeYears, governingRateMmPerYear: annularResult.governingCorrosionRateMmPerYear,
     longTermRateMmPerYear: annularResult.longTermCorrosionRateMmPerYear, shortTermRateMmPerYear: annularResult.shortTermCorrosionRateMmPerYear,
     longRateAvailable: annularResult.yearsInServiceUsed > 0, shortRateAvailable: annularResult.yearsSincePreviousInspectionUsed > 0 && annularResult.previousThicknessMmUsed > 0,
+    inServiceHistory: annularResult.yearsSincePreviousInspectionUsed > 0 && annularResult.previousThicknessMmUsed > 0,
   } : {
     ok: bottomResult.ok && bottomResult.generalBottomAssessmentReady, component: "bottom", componentLabel: "Tank bottom", governingLabel: "bottom plate",
     actualThicknessMm: bottomResult.governingThicknessMm, minimumThicknessMm: bottomResult.minimumThicknessMmUsed,
@@ -242,6 +243,7 @@ export function Api653PlateRemainingLifeCalculator({ onBack, variant, projects, 
     remainingLifeYears: bottomResult.remainingLifeYears, governingRateMmPerYear: bottomResult.governingCorrosionRateMmPerYear,
     longTermRateMmPerYear: bottomResult.maximumCorrosionRateLongMmPerYear, shortTermRateMmPerYear: bottomResult.maximumCorrosionRateShortMmPerYear,
     longRateAvailable: bottomResult.yearsInServiceUsed > 0, shortRateAvailable: bottomResult.yearsSincePreviousInspectionUsed > 0 && bottomResult.previousThicknessMmUsed > 0,
+    inServiceHistory: bottomResult.yearsSincePreviousInspectionUsed > 0 && bottomResult.previousThicknessMmUsed > 0,
   }), [annularResult, bottomResult, isAnnular]);
   const result = isAnnular ? annularResult : bottomResult;
   const error = result.issues.find((issue) => issue.severity === "error");
