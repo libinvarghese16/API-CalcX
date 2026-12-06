@@ -30,3 +30,12 @@ test("reference content is original explanatory writing with citations", () => {
   assert.match(reference, /no standards text or tables are\s+\* reproduced verbatim/);
   assert.ok((reference.match(/clauses: "/g) ?? []).length >= 19);
 });
+
+test("derivation, findings and reference cards start hidden with a red attention heading", () => {
+  const source = read("src/api570/Api570IntervalFindings.tsx");
+  for (const name of ["derivationOpen", "findingsOpen", "referenceOpen"]) {
+    assert.match(source, new RegExp(`\\[${name}, set\\w+\\] = useState\\(false\\)`));
+  }
+  assert.match(source, /aria-expanded=\{open\}/);
+  assert.match(read("src/styles.css"), /\.interval-collapse-toggle\.has-alert h2/);
+});

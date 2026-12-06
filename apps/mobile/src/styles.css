@@ -1314,3 +1314,24 @@ input[type="number"]::-webkit-inner-spin-button, input[type="number"]::-webkit-o
 .interval-findings .form-card, .interval-findings .field, .interval-findings .form-grid > * { min-width: 0; }
 .interval-findings .native-select { width: 100%; min-width: 0; text-overflow: ellipsis; }
 @media (max-width: 720px) { .interval-finding .interval-clause { justify-self: start; white-space: normal; } }
+
+/* Collapsible interval cards (hidden by default; red heading when something needs attention) */
+.interval-collapse-toggle { width: 100%; border: 0; background: transparent; padding: 0; color: inherit; font: inherit; text-align: left; cursor: pointer; display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; }
+.interval-collapsible:not(.is-open) > .interval-collapse-toggle { margin-bottom: 0; }
+.interval-collapse-toggle:focus-visible { outline: 2px solid var(--primary); outline-offset: 4px; border-radius: 10px; }
+.interval-collapse-action { display: inline-flex; align-items: center; gap: 6px; flex-shrink: 0; padding: 6px 10px; border: 1px solid var(--line); border-radius: 9px; background: var(--surface-soft); color: var(--text-soft); font-size: 11px; font-weight: 700; }
+.interval-collapse-action svg:first-child { color: var(--primary); }
+.interval-collapse-action svg:last-child { transition: transform 150ms ease; }
+.interval-collapsible.is-open .interval-collapse-action svg:last-child { transform: rotate(180deg); }
+.interval-collapse-toggle:hover .interval-collapse-action { border-color: var(--line-strong); color: var(--text); }
+.interval-collapse-meta { display: flex; align-items: center; gap: 5px; margin: 6px 0 0; color: var(--text-faint); font-size: 11px; font-weight: 600; }
+.interval-collapse-toggle.has-alert h2, .interval-collapse-toggle.has-alert h3, .interval-collapse-toggle.has-alert .interval-collapse-meta { color: #c0392b; }
+.interval-collapsible:has(.has-alert) { border-color: color-mix(in srgb, #c0392b 38%, var(--line)); }
+:root[data-theme="dark"] .interval-collapse-toggle.has-alert h2, :root[data-theme="dark"] .interval-collapse-toggle.has-alert h3, :root[data-theme="dark"] .interval-collapse-toggle.has-alert .interval-collapse-meta { color: #f2a097; }
+.interval-reference > .interval-collapse-toggle { align-items: center; }
+.interval-reference #interval-reference-body > p { margin: 14px 0 0; }
+.interval-collapsible.is-open > .interval-collapse-toggle + * { margin-top: 18px; }
+@media (max-width: 720px) { .interval-collapse-action { padding: 5px 8px; } .interval-collapse-action svg:first-child { display: none; } }
+.interval-reference .interval-collapse-action { text-transform: none; letter-spacing: normal; font-size: 11px; color: var(--text-soft); }
+.interval-reference #interval-reference-body > p { color: var(--text-soft); font-size: 12px; line-height: 1.6; }
+@media (max-width: 720px) { .interval-reference .reference-heading > .interval-collapse-action { display: inline-flex; } }

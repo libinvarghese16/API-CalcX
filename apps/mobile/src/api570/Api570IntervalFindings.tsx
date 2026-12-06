@@ -1,4 +1,5 @@
 import { useMemo, useState } from "react";
+import type { ReactNode } from "react";
 import { BookOpen, CalendarClock, ChevronDown, CircleCheck, ClipboardList, Info, ListChecks, OctagonAlert, ShieldCheck, TriangleAlert } from "lucide-react";
 import {
   API570_CIRCUIT_TYPE_LABELS,
@@ -25,6 +26,7 @@ import type { ReferenceBlock } from "./api570-interval-reference.ts";
 
 const MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
 const years = (value: number | null) => (value === null ? "—" : formatDisplayNumber(value));
+const yearsWithUnit = (value: number | null) => (value === null ? "—" : `${formatDisplayNumber(value)} yr`);
 
 const STATE_COPY: Record<Api570IntervalEvaluation["state"], { title: string; tone: "is-valid" | "is-manual" | "is-stop" | ""; text: string }> = {
   incomplete: { title: "Waiting for a valid calculation", tone: "", text: "Complete the piping inputs above to see interval findings." },
@@ -74,6 +76,30 @@ function ReferenceBlockView({ block, pipingClass }: { block: ReferenceBlock; pip
   }
 }
 
+function derivationAlertFor(evaluation: Api570IntervalEvaluation): string | null {
+  if (evaluation.mawpCheck && !evaluation.mawpCheck.ok) return "MAWP falls below design pressure at this interval";
+  if (evaluation.governingTerm === "new-service") return "New service — 6-month first check governs";
+  if (evaluation.governingTerm === "short-life-exception" || evaluation.governingTerm === "half-life-short") return "Remaining life under 4 years governs the interval";
+  if (evaluation.mawpCheck?.borderline) return "MAWP at this interval is just at design pressure";
+  return null;
+}
+
+function findingsAlertFor(evaluation: Api570IntervalEvaluation): string | null {
+  const count = (severity: Api570FindingSeverity) => evaluation.findings.filter((finding) => finding.severity === severity).length;
+  const parts = [[count("stop"), "stop"], [count("review"), "to review"], [count("cui"), "CUI"]] as const;
+  const text = parts.filter(([n]) => n > 0).map(([n, label]) => `${n} ${label}`).join(" · ");
+  return text ? `Needs attention: ${text}` : null;
+}
+
+function CollapseHeading({ number, title, description, icon, open, onToggle, alert, controls }: {
+  number: string; title: string; description: string; icon: ReactNode; open: boolean; onToggle: () => void; alert: string | null; controls: string;
+}) {
+  return <button type="button" className={`form-card-heading interval-collapse-toggle${alert ? " has-alert" : ""}`} aria-expanded={open} aria-controls={controls} onClick={onToggle}>
+    <div><span>{number}</span><div><h2>{title}</h2><p>{description}</p>{alert && <p className="interval-collapse-meta"><OctagonAlert size={13} /> {alert}</p>}</div></div>
+    <span className="interval-collapse-action">{icon}{open ? "Hide" : "Show"}<ChevronDown size={16} /></span>
+  </button>;
+}
+
 export function Api570IntervalFindings({ value, onChange, context, engineInput, asOf }: {
   value: Api570IntervalSelections | undefined;
   onChange: (next: Api570IntervalSelections) => void;
@@ -86,10 +112,18 @@ export function Api570IntervalFindings({ value, onChange, context, engineInput, 
   const evaluation = useMemo(() => evaluateApi570InspectionInterval(context, selections, engineInput), [context, selections, engineInput]);
   const service = api570ServiceOptionFor(selections.serviceId);
   const [openId, setOpenId] = useState<string | null>("table1");
+  // Detail cards start hidden; important items are flagged in red on the heading.
+  const [derivationOpen, setDerivationOpen] = useState(false);
+  const [findingsOpen, setFindingsOpen] = useState(false);
+  const [referenceOpen, setReferenceOpen] = useState(false);
   const relevant = new Set(evaluation.relevantReferenceIds);
   const orderedReference = [...API570_INTERVAL_REFERENCE].sort((a, b) => Number(relevant.has(b.id)) - Number(relevant.has(a.id)) || a.number - b.number);
   const stateCopy = STATE_COPY[evaluation.state];
   const interval = evaluation.thicknessIntervalYears;
+  const derivationAlert = derivationAlertFor(evaluation);
+  const findingsAlert = findingsAlertFor(evaluation);
+  const stopCount = evaluation.findings.filter((finding) => finding.severity === "stop").length;
+  const referenceAlert = stopCount > 0 ? "Stop item in the findings — read the sections marked Relevant" : null;
 
   return <section className="post-repair-assessment interval-findings" aria-labelledby="interval-findings-heading">
     <h2 id="interval-findings-heading" className="post-repair-heading">Inspection interval findings · API 570</h2>
@@ -117,38 +151,45 @@ export function Api570IntervalFindings({ value, onChange, context, engineInput, 
           </div>
         </section>
 
-        {evaluation.derivation.length > 0 && <section className="form-card">
-          <div className="form-card-heading"><div><span>02</span><div><h2>How the interval was derived</h2><p>Each limit with its clause. The lowest applicable limit governs.</p></div></div><CalendarClock size={19} /></div>
-          <div className="interval-table-wrap"><table className="interval-table"><thead><tr><th>Check</th><th>Rule</th><th>Value</th><th>Clause</th></tr></thead><tbody>{evaluation.derivation.map((row) => <tr key={row.label} className={row.governing ? "is-selected" : undefined}><td>{row.label}</td><td>{row.rule}</td><td>{row.value}</td><td><span className="interval-clause">{row.clause}</span></td></tr>)}</tbody></table></div>
+        {evaluation.derivation.length > 0 && <section className={`form-card interval-collapsible${derivationOpen ? " is-open" : ""}`}>
+          <CollapseHeading number="02" title="How the interval was derived" description="Each limit with its clause. The lowest applicable limit governs." icon={<CalendarClock size={19} />} open={derivationOpen} onToggle={() => setDerivationOpen(!derivationOpen)} alert={derivationAlert} controls="interval-derivation-body" />
+          {derivationOpen && <div id="interval-derivation-body" className="interval-table-wrap"><table className="interval-table"><thead><tr><th>Check</th><th>Rule</th><th>Value</th><th>Clause</th></tr></thead><tbody>{evaluation.derivation.map((row) => <tr key={row.label} className={row.governing ? "is-selected" : undefined}><td>{row.label}</td><td>{row.rule}</td><td>{row.value}</td><td><span className="interval-clause">{row.clause}</span></td></tr>)}</tbody></table></div>}
         </section>}
 
-        <section className="form-card">
-          <div className="form-card-heading"><div><span>{evaluation.derivation.length > 0 ? "03" : "02"}</span><div><h2>Applicable code findings</h2><p>Generated from the results above and your selections.</p></div></div><ShieldCheck size={19} /></div>
-          <div className="interval-findings-list">
-            {evaluation.findings.map((finding) => <article key={finding.id} className={`interval-finding is-${finding.severity}`}>
-              <span className="interval-finding-tag">{severityIcon(finding.severity)}{SEVERITY_LABEL[finding.severity]}</span>
-              <div><strong>{finding.title}</strong><p>{finding.detail}</p></div>
-              <span className="interval-clause">{finding.clauses}</span>
-            </article>)}
-          </div>
-          {evaluation.notApplicable.length > 0 && <><p className="interval-subheading">Not applicable for this selection</p><div className="interval-chips">{evaluation.notApplicable.map((item) => <span key={item}>{item}</span>)}</div></>}
+        <section className={`form-card interval-collapsible${findingsOpen ? " is-open" : ""}`}>
+          <CollapseHeading number={evaluation.derivation.length > 0 ? "03" : "02"} title="Applicable code findings" description={`Generated from the results above and your selections · ${evaluation.findings.length} findings.`} icon={<ShieldCheck size={19} />} open={findingsOpen} onToggle={() => setFindingsOpen(!findingsOpen)} alert={findingsAlert} controls="interval-findings-body" />
+          {findingsOpen && <div id="interval-findings-body">
+            <div className="interval-findings-list">
+              {evaluation.findings.map((finding) => <article key={finding.id} className={`interval-finding is-${finding.severity}`}>
+                <span className="interval-finding-tag">{severityIcon(finding.severity)}{SEVERITY_LABEL[finding.severity]}</span>
+                <div><strong>{finding.title}</strong><p>{finding.detail}</p></div>
+                <span className="interval-clause">{finding.clauses}</span>
+              </article>)}
+            </div>
+            {evaluation.notApplicable.length > 0 && <><p className="interval-subheading">Not applicable for this selection</p><div className="interval-chips">{evaluation.notApplicable.map((item) => <span key={item}>{item}</span>)}</div></>}
+          </div>}
         </section>
 
-        <section className="reference-card interval-reference">
-          <div className="reference-heading"><div><BookOpen size={18} /><div><span>Original explanatory reference</span><h3>API 570 inspection intervals</h3></div></div><span>5th Ed. · Feb 2024</span></div>
-          <p>Relevant sections for this result are marked and listed first. Explanatory wording with clause and printed page citations; no standards text or tables are reproduced.</p>
-          <div className="interval-accordion">
-            {orderedReference.map((section) => {
-              const open = openId === section.id;
-              return <div key={section.id} className={`interval-accordion-item${open ? " is-open" : ""}`}>
-                <button type="button" aria-expanded={open} onClick={() => setOpenId(open ? null : section.id)}>
-                  <b>{String(section.number).padStart(2, "0")}</b><span>{section.title}<small>{section.clauses}</small></span>
-                  {relevant.has(section.id) && <em>Relevant</em>}<ChevronDown size={16} />
-                </button>
-                {open && <div className="interval-accordion-body">{section.blocks.map((block, index) => <ReferenceBlockView key={index} block={block} pipingClass={selections.pipingClass} />)}</div>}
-              </div>;
-            })}
-          </div>
+        <section className={`reference-card interval-reference interval-collapsible${referenceOpen ? " is-open" : ""}`}>
+          <button type="button" className={`interval-collapse-toggle reference-heading${referenceAlert ? " has-alert" : ""}`} aria-expanded={referenceOpen} aria-controls="interval-reference-body" onClick={() => setReferenceOpen(!referenceOpen)}>
+            <div><BookOpen size={18} /><div><span>Original explanatory reference</span><h3>API 570 inspection intervals</h3><p className="interval-collapse-meta">{referenceAlert ? <><OctagonAlert size={13} /> {referenceAlert}</> : `${relevant.size} relevant sections for this result · 5th Ed. · Feb 2024`}</p></div></div>
+            <span className="interval-collapse-action">{referenceOpen ? "Hide" : "Show"}<ChevronDown size={16} /></span>
+          </button>
+          {referenceOpen && <div id="interval-reference-body">
+            <p>Relevant sections for this result are marked and listed first. Explanatory wording with clause and printed page citations; no standards text or tables are reproduced.</p>
+            <div className="interval-accordion">
+              {orderedReference.map((section) => {
+                const open = openId === section.id;
+                return <div key={section.id} className={`interval-accordion-item${open ? " is-open" : ""}`}>
+                  <button type="button" aria-expanded={open} onClick={() => setOpenId(open ? null : section.id)}>
+                    <b>{String(section.number).padStart(2, "0")}</b><span>{section.title}<small>{section.clauses}</small></span>
+                    {relevant.has(section.id) && <em>Relevant</em>}<ChevronDown size={16} />
+                  </button>
+                  {open && <div className="interval-accordion-body">{section.blocks.map((block, index) => <ReferenceBlockView key={index} block={block} pipingClass={selections.pipingClass} />)}</div>}
+                </div>;
+              })}
+            </div>
+          </div>}
         </section>
       </div>
 
@@ -159,7 +200,7 @@ export function Api570IntervalFindings({ value, onChange, context, engineInput, 
             <div className="result-primary"><p>Thickness interval</p><div className="result-primary-value"><strong>{evaluation.state === "owner-defined" ? "Owner" : evaluation.state === "rbi" ? "RBI" : years(interval)}</strong>{interval !== null && <span>yr</span>}</div></div>
             <div className="result-primary"><p>External visual</p><div className="result-primary-value"><strong>{evaluation.state === "owner-defined" ? "Owner" : evaluation.state === "rbi" ? "RBI" : evaluation.state === "below-minimum" || evaluation.state === "incomplete" ? "—" : years(evaluation.externalIntervalYears)}</strong>{evaluation.externalIntervalYears !== null && evaluation.state !== "below-minimum" && evaluation.state !== "incomplete" && evaluation.state !== "rbi" && <span>yr</span>}</div></div>
           </div>
-          <div className="result-comparison"><span>Remaining life<strong>{years(evaluation.remainingLifeYears)} yr</strong></span><span>Half remaining life<strong>{years(evaluation.halfLifeYears)} yr</strong></span></div>
+          <div className="result-comparison"><span>Remaining life<strong>{yearsWithUnit(evaluation.remainingLifeYears)}</strong></span><span>Half remaining life<strong>{yearsWithUnit(evaluation.halfLifeYears)}</strong></span></div>
           <div className="result-comparison"><span>Next thickness due<strong>{dueLabel(interval, asOf)}</strong></span><span>Next external due<strong>{evaluation.state === "below-minimum" || evaluation.state === "incomplete" || evaluation.state === "rbi" ? "—" : dueLabel(evaluation.externalIntervalYears, asOf)}</strong></span></div>
           <div className="result-comparison"><span>Max simplified deferral<strong>{evaluation.maxSimplifiedDeferralMonths === null ? "—" : `${formatDisplayNumber(evaluation.maxSimplifiedDeferralMonths)} mo`}</strong></span><span>Governing limit<strong>{GOVERNING_COPY[evaluation.governingTerm]}</strong></span></div>
           {evaluation.buriedIntervals && <div className="result-comparison"><span>Buried inspection<strong>{evaluation.buriedIntervals.inspectionYears} yr</strong></span><span>Alternate leak test<strong>{evaluation.buriedIntervals.leakTestYears} yr</strong></span></div>}
