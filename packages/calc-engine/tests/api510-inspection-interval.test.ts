@@ -89,7 +89,8 @@ test("below minimum, zero rate, new service, deferral, CUI and PRD", () => {
   assert.equal(evaluateApi510InspectionInterval(context(7, 7.5, 0.3), sel()).state, "below-minimum");
   const zero = evaluateApi510InspectionInterval(context(12, 7.5, 0), sel());
   close(zero.internalIntervalYears, 10); assert.equal(zero.state, "acceptable-review");
-  close(evaluateApi510InspectionInterval(context(12, 7.5, 0.3), sel({ newServiceUncertainRate: true })).internalIntervalYears, 0.5);
+  const ns = evaluateApi510InspectionInterval(context(12, 7.5, 0.3), sel({ newServiceUncertainRate: true }));
+  close(ns.thicknessIntervalYears, 0.5); close(ns.internalIntervalYears, 7.5, 1e-9); close(ns.externalIntervalYears, 5); // 7.1.2 is a thickness check only
   for (const [rl, months] of [[2, 1.2], [6, 3.6], [10, 6], [40, 6]] as const) close(evaluateApi510InspectionInterval(context(3 + rl * 0.1, 3, 0.1), sel()).maxSimplifiedDeferralMonths, months, 1e-9);
   assert.equal(evaluateApi510InspectionInterval(context(12, 7.5, 0.3), sel({ insulated: true, operatingTemperatureC: "120" })).cuiSusceptible, true);
   assert.equal(evaluateApi510InspectionInterval(context(12, 7.5, 0.3), sel({ insulated: true, cuiMaterial: "duplex-ss", operatingTemperatureC: "120" })).cuiSusceptible, false);

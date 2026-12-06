@@ -83,3 +83,19 @@ test("user screenshot case: 5.80 mm, min 2.54, 0.320 mm/yr, previous inspection 
   assert.equal(init.state, "action-required");
   assert.ok(!init.findings.some((f) => f.id === "mrt-below"));
 });
+
+test("critical zone limits the internal interval (4.4.5.4) — user case: CZ 4.00, min 3.00, 0.320 mm/yr → 3.125 yr", () => {
+  const zone = { criticalZone: { actualMm: 4, minimumMm: 3 }, inServiceHistory: true };
+  const r = evaluateApi653InspectionInterval(ctx("bottom", 5.8, 2.54, 0.32, zone), sel());
+  close(r.remainingLifeYears, 3.26 / 0.32, 1e-9);           // general bottom life unchanged
+  close(r.internalIntervalYears, 1 / 0.32, 1e-9);            // critical zone governs
+  assert.equal(r.internalGoverning, "critical-zone");
+  close(r.maxStandardDeferralMonths, (1 / 0.32) * 12 * 0.1, 1e-9);
+  const below = evaluateApi653InspectionInterval(ctx("bottom", 5.8, 2.54, 0.32, { criticalZone: { actualMm: 2.9, minimumMm: 3 } }), sel());
+  assert.ok(below.findings.some((f) => f.id === "critical-zone-below" && f.severity === "stop"));
+  assert.equal(below.state, "action-required");
+  const wide = evaluateApi653InspectionInterval(ctx("bottom", 5.8, 2.54, 0.32, { criticalZone: { actualMm: 9, minimumMm: 3 } }), sel());
+  assert.equal(wide.internalGoverning, "bottom-life");
+  const missing = evaluateApi653InspectionInterval(ctx("bottom", 5.8, 2.54, 0.32), sel());
+  assert.ok(missing.findings.some((f) => f.id === "critical-zone-missing"));
+});

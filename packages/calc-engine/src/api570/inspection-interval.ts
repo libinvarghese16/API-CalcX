@@ -292,7 +292,7 @@ export function evaluateApi570InspectionInterval(context: Api570IntervalContext,
     const governing = caps.reduce((lowest, item) => (item.value < lowest.value - 1e-12 ? item : lowest), caps[0]!);
     thicknessIntervalYears = governing.value;
     governingTerm = governing.term;
-    if (selections.newServiceUncertainRate) { thicknessIntervalYears = 0.5; governingTerm = "new-service"; }
+    if (selections.newServiceUncertainRate && thicknessIntervalYears > 0.5) { thicknessIntervalYears = 0.5; governingTerm = "new-service"; }
     if (remainingLifeYears !== null && remainingLifeYears < 4) state = "short-life";
   }
 
@@ -302,7 +302,7 @@ export function evaluateApi570InspectionInterval(context: Api570IntervalContext,
     derivation.push({ label: "Class maximum (thickness)", rule: `Class ${pipingClass}`, value: classMaximumYears === null ? "Owner-defined" : `${classMaximumYears} yr`, clause: "Table 1", governing: governingTerm === "class-maximum" || governingTerm === "no-rate-class-maximum" });
     derivation.push({ label: "Circuit-type limit", rule: selections.circuitType === "injection" ? "Injection point" : `${API570_CIRCUIT_TYPE_LABELS[selections.circuitType]} — no fixed limit`, value: circuitLimitYears === null ? "—" : `${circuitLimitYears} yr`, clause: "Table 1 note a · 5.10", governing: governingTerm === "injection-limit" });
     derivation.push({ label: "Remaining life below 4 years", rule: remainingLifeYears !== null && remainingLifeYears < 4 ? (selections.applyShortLifeException ? `Exception applied: min(RL, 2) = min(${fmt(remainingLifeYears)}, 2)` : "Exception available but not applied") : "Not applicable", value: governingTerm === "short-life-exception" ? `${fmt(thicknessIntervalYears)} yr` : "—", clause: "6.3.3", governing: governingTerm === "short-life-exception" });
-    if (selections.newServiceUncertainRate) derivation.push({ label: "New service, uncertain rate", rule: "First on-stream wall-loss check", value: "0.5 yr", clause: "7.3", governing: true });
+    if (selections.newServiceUncertainRate) derivation.push({ label: "New service, uncertain rate", rule: "First on-stream wall-loss check", value: "0.5 yr", clause: "7.3", governing: governingTerm === "new-service" });
     derivation.push({ label: "Thickness interval", rule: "Lowest of the applicable limits", value: `${fmt(thicknessIntervalYears)} yr`, clause: "6.3.3", governing: true });
   }
 
@@ -313,7 +313,9 @@ export function evaluateApi570InspectionInterval(context: Api570IntervalContext,
     findings.push({ id: "incomplete", severity: "info", title: "Complete the calculation above", detail: "Interval findings appear once the piping calculation has a valid current thickness and governing minimum thickness.", clauses: "6.3.3" });
   }
   if (state === "below-minimum") {
-    findings.push({ id: "below-minimum", severity: "stop", title: "At or below the governing minimum thickness", detail: "No inspection interval is set. Evaluate for continued service (Fitness-For-Service) or remove from service until repair or replacement.", clauses: "7.7 · 7.14" });
+    findings.push(context.minimumIsAlertBasis
+      ? { id: "below-minimum", severity: "stop", title: "At or below the API 574 alert thickness", detail: "The governing minimum here is the alert threshold, not the required thickness. Check against the required (pressure/structural) thickness, then evaluate, increase monitoring, or plan repair or replacement.", clauses: "7.6 · 3.1.62 · API 574" }
+      : { id: "below-minimum", severity: "stop", title: "At or below the governing minimum thickness", detail: "No inspection interval is set. Evaluate for continued service (Fitness-For-Service) or remove from service until repair or replacement.", clauses: "7.7 · 7.14" });
     references.add("damage");
   }
   if (ready && !belowMinimum && rate <= 0) {

@@ -244,6 +244,7 @@ export function Api653PlateRemainingLifeCalculator({ onBack, variant, projects, 
     longTermRateMmPerYear: bottomResult.maximumCorrosionRateLongMmPerYear, shortTermRateMmPerYear: bottomResult.maximumCorrosionRateShortMmPerYear,
     longRateAvailable: bottomResult.yearsInServiceUsed > 0, shortRateAvailable: bottomResult.yearsSincePreviousInspectionUsed > 0 && bottomResult.previousThicknessMmUsed > 0,
     inServiceHistory: bottomResult.yearsSincePreviousInspectionUsed > 0 && bottomResult.previousThicknessMmUsed > 0,
+    criticalZone: bottomResult.criticalZoneAssessmentComplete ? { actualMm: bottomResult.criticalZoneActualThicknessMmUsed, minimumMm: bottomResult.criticalZoneMinimumThicknessMm } : null,
   }), [annularResult, bottomResult, isAnnular]);
   const result = isAnnular ? annularResult : bottomResult;
   const error = result.issues.find((issue) => issue.severity === "error");

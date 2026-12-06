@@ -22,7 +22,7 @@ const STATE_COPY: Record<Api653IntervalEvaluation["state"], { title: string; ton
 
 const GOVERNING_COPY: Record<Api653IntervalEvaluation["internalGoverning"], string> = {
   "rca-4n": "RCA/4N governs", "five-year": "5-year maximum", "rca-2n": "RCA/2N governs", "fifteen-year": "15-year maximum", "rate-unknown": "Rate unknown — 5 yr",
-  "initial-table-6-1": "Table 6.1 — 10 yr + credits", "initial-cap": "Initial cap (20 / 30 yr)", "initial-bottom-life": "Measured bottom life", "bottom-life": "MRT limit (bottom life)", "subsequent-cap": "Maximum (20 / 30 yr)", rbi: "RBI", none: "—",
+  "initial-table-6-1": "Table 6.1 — 10 yr + credits", "initial-cap": "Initial cap (20 / 30 yr)", "initial-bottom-life": "Measured bottom life", "critical-zone": "Critical zone (4.4.5.4)", "bottom-life": "MRT limit (bottom life)", "subsequent-cap": "Maximum (20 / 30 yr)", rbi: "RBI", none: "—",
 };
 
 function severityIcon(severity: Api653FindingSeverity) {
@@ -65,6 +65,8 @@ function Check({ checked, onChange, children }: { checked: boolean; onChange: (v
 
 function derivationAlertFor(evaluation: Api653IntervalEvaluation): string | null {
   if (evaluation.findings.some((f) => f.id === "mrt-below")) return "Projected MRT falls below the minimum at this interval";
+  if (evaluation.findings.some((f) => f.id === "critical-zone-below")) return "Critical zone is at or below its minimum";
+  if (evaluation.internalGoverning === "critical-zone") return "Critical zone governs the internal interval";
   if (evaluation.findings.some((f) => f.id === "initial-not-applicable")) return "Initial interval does not fit a tank with inspection history";
   if (evaluation.internalGoverning === "initial-bottom-life") return "Measured bottom life governs over Table 6.1";
   if (evaluation.externalGoverning === "rca-4n" && (evaluation.externalIntervalYears ?? 5) < 2) return "Shell RCA/4N gives an external interval under 2 years";

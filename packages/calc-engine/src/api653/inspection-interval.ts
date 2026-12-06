@@ -125,10 +125,22 @@ export interface Api653IntervalContext {
   shortRateAvailable: boolean;
   /** True when the record has a previous inspection (the component is not at its first service interval). */
   inServiceHistory?: boolean;
+  /** Bottom critical zone (4.4.5.4): measured thickness and minimum at the next inspection, mm. */
+  criticalZone?: { actualMm: number; minimumMm: number } | null;
 }
 
+/** Life of the critical zone at the bottom rate (app assumption: same combined rate as the general bottom). */
+function criticalZoneLife(context: Api653IntervalContext, rate: number): number | null {
+  const zone = context.criticalZone;
+  if (!zone || !(zone.actualMm > 0) || !(zone.minimumMm > 0)) return null;
+  const margin = zone.actualMm - zone.minimumMm;
+  if (margin <= 0) return 0;
+  return rate > 0 ? margin / rate : null;
+}
+
+
 export type Api653IntervalState = "incomplete" | "below-minimum" | "acceptable" | "acceptable-review" | "action-required" | "rbi";
-export type Api653GoverningTerm = "rca-4n" | "five-year" | "rca-2n" | "fifteen-year" | "rate-unknown" | "initial-table-6-1" | "initial-cap" | "initial-bottom-life" | "bottom-life" | "subsequent-cap" | "rbi" | "none";
+export type Api653GoverningTerm = "rca-4n" | "five-year" | "rca-2n" | "fifteen-year" | "rate-unknown" | "initial-table-6-1" | "initial-cap" | "initial-bottom-life" | "bottom-life" | "critical-zone" | "subsequent-cap" | "rbi" | "none";
 
 export interface Api653IntervalFinding { id: string; severity: Api653FindingSeverity; title: string; detail: string; clauses: string }
 export interface Api653IntervalDerivationRow { label: string; rule: string; value: string; clause: string; governing?: boolean }
@@ -245,6 +257,13 @@ export function evaluateApi653InspectionInterval(context: Api653IntervalContext,
       internalGoverning = life < internalCapYears ? "bottom-life" : "subsequent-cap";
     }
   }
+  // 4.4.5.4: the critical-zone minimum applies at the next inspection, so it can limit the internal interval.
+  const zoneLife = isBottomType ? criticalZoneLife(context, rate) : null;
+  const generalInterval = internalIntervalYears;
+  if (internalIntervalYears !== null && zoneLife !== null && zoneLife < internalIntervalYears) {
+    internalIntervalYears = zoneLife;
+    internalGoverning = "critical-zone";
+  }
   const projectedMrtMm = internalIntervalYears !== null ? context.actualThicknessMm - internalIntervalYears * rate : null;
   const maxStandardDeferralMonths = internalIntervalYears !== null && internalIntervalYears > 0 ? Math.min(internalIntervalYears * 12 * 0.1, 12) : null;
   const deferralEligible = API653_DEFERRAL_CONDITIONS.every((condition) => selections.deferralChecks.includes(condition.id));
@@ -270,11 +289,15 @@ export function evaluateApi653InspectionInterval(context: Api653IntervalContext,
       for (const credit of initialCredits) derivation.push({ label: "Table 6.1 credit", rule: credit.label, value: `+${fmt(credit.years)} yr`, clause: credit.clause });
       derivation.push({ label: "Maximum without / with RPB", rule: selections.releasePreventionBarrier ? "Release prevention barrier fitted" : "No release prevention barrier", value: `${internalCapYears} yr`, clause: "6.4.2.1.1", governing: internalGoverning === "initial-cap" });
       if (internalGoverning === "initial-bottom-life") derivation.push({ label: "Measured bottom life (app safety rule)", rule: `(${fmt(context.actualThicknessMm)} − ${fmt(context.minimumThicknessMm)}) ÷ ${fmt(rate, 3)}`, value: `${fmt(remainingLifeYears ?? 0)} yr`, clause: "4.4.5.1", governing: true });
-      derivation.push({ label: "Initial internal interval", rule: internalGoverning === "initial-bottom-life" ? "min(10 + credits, cap, measured bottom life)" : "min(10 + credits, cap)", value: `${fmt(internalIntervalYears ?? 0)} yr`, clause: "6.4.2.1.1 · Table 6.1", governing: true });
+      derivation.push({ label: "Initial internal interval", rule: internalGoverning === "initial-bottom-life" ? "min(10 + credits, cap, measured bottom life)" : "min(10 + credits, cap)", value: `${fmt(generalInterval ?? 0)} yr`, clause: "6.4.2.1.1 · Table 6.1", governing: internalGoverning !== "critical-zone" });
     } else {
       derivation.push({ label: "Bottom life to Table 4.4 minimum", rule: openEnded ? "No measurable rate — open-ended" : `(t gov − MRT min) ÷ (StPr + UPr) = (${fmt(context.actualThicknessMm)} − ${fmt(context.minimumThicknessMm)}) ÷ ${fmt(rate, 3)}`, value: remainingLifeYears === null ? "—" : `${fmt(remainingLifeYears)} yr`, clause: "4.4.5.1 · 6.4.2.2.1", governing: internalGoverning === "bottom-life" });
       derivation.push({ label: "Maximum without / with RPB", rule: selections.releasePreventionBarrier ? "Release prevention barrier fitted" : "No release prevention barrier", value: `${internalCapYears} yr`, clause: "6.4.2.2.1", governing: internalGoverning === "subsequent-cap" });
-      derivation.push({ label: "Subsequent internal interval", rule: "min(bottom life, cap)", value: `${fmt(internalIntervalYears ?? 0)} yr`, clause: "6.4.2.2.1", governing: true });
+      derivation.push({ label: "Subsequent internal interval", rule: "min(bottom life, cap)", value: `${fmt(generalInterval ?? 0)} yr`, clause: "6.4.2.2.1", governing: internalGoverning !== "critical-zone" });
+    }
+    if (context.criticalZone && zoneLife !== null) {
+      derivation.push({ label: "Critical zone life", rule: `(${fmt(context.criticalZone.actualMm)} − ${fmt(context.criticalZone.minimumMm)}) ÷ ${fmt(rate, 3)} (bottom rate)`, value: `${fmt(zoneLife)} yr`, clause: "4.4.5.4", governing: internalGoverning === "critical-zone" });
+      if (internalGoverning === "critical-zone") derivation.push({ label: "Internal interval (critical zone governs)", rule: `min(${fmt(generalInterval ?? 0)} general, ${fmt(zoneLife)} critical zone)`, value: `${fmt(internalIntervalYears ?? 0)} yr`, clause: "4.4.5.4 · 6.4.2", governing: true });
     }
     if (projectedMrtMm !== null) derivation.push({ label: "Projected MRT at this interval", rule: `${fmt(context.actualThicknessMm)} − ${fmt(internalIntervalYears ?? 0)} × ${fmt(rate, 3)}`, value: `${fmt(projectedMrtMm)} vs ${fmt(context.minimumThicknessMm)} mm ${projectedMrtMm >= context.minimumThicknessMm - 1e-9 ? "✓" : "✗"}`, clause: "4.4.5.1 · 4.4.5.3" });
   }
@@ -314,7 +337,7 @@ export function evaluateApi653InspectionInterval(context: Api653IntervalContext,
     if (selections.inServiceBottomInspection) findings.push({ id: "in-service", severity: "info", title: "In-service bottom inspection", detail: "Robotic UT and other on-stream methods may satisfy an internal inspection made solely for bottom condition, with integrity methods of 4.4.1; electromagnetic methods may supplement. Data must support thickness, rate and integrity.", clauses: "6.4.1.2" });
     if (selections.externalBottomAccess) findings.push({ id: "external-access", severity: "info", title: "Bottom thickness from external access", detail: "Allowed where construction or size gives external access; other maintenance items may still drive internal inspection. Document in the permanent record.", clauses: "6.5" });
     if (component === "annular") findings.push({ id: "annular", severity: "info", title: "Annular plate ring", detail: "Minimum annular thickness from Table 4.5 (SG < 1.0) or API 650 Table 5.1 (SG ≥ 1.0) plus corrosion allowance; projection beyond the shell at least 10 mm and 2.5 mm thick at the weld toe.", clauses: "4.4.6 · 4.4.5.7" });
-    else findings.push({ id: "critical-zone", severity: "info", title: "Check the critical zone", detail: "Within 75 mm of the shell: minimum is the smaller of 3 mm or 50% of the lower course t min, but not below 2.5 mm, with no averaging. Projection beyond the shell at least 10 mm and 2.5 mm thick.", clauses: "3.11 · 4.4.5.4 · 4.4.5.7" });
+    else findings.push({ id: "critical-zone", severity: "info", title: "Critical zone and projection", detail: "Within 75 mm of the shell the minimum is the smaller of 3 mm or 50% of the lower course t min, but not below 2.5 mm, with no averaging. Projection beyond the shell at least 10 mm and 2.5 mm thick.", clauses: "3.11 · 4.4.5.4 · 4.4.5.7" });
   } else if (!isBottomType) notApplicable.push("Internal bottom interval · 6.4.2");
 
   // Roof.
@@ -336,6 +359,12 @@ export function evaluateApi653InspectionInterval(context: Api653IntervalContext,
   if (selections.changeOfService) { findings.push({ id: "change-of-service", severity: "review", title: "Change of service", detail: "Reassess intervals for the new product; internal corrosion rates may come from a similar service assessment (Annex H). Review brittle fracture, shell t min (specific gravity, temperature) and venting.", clauses: "6.2.1(l) · 6.4.2.2.1 · Annex H" }); references.add("similar-service"); }
   if (selections.insulated) findings.push({ id: "insulated", severity: "info", title: "Insulated tank", detail: "Remove insulation only to the extent needed to assess the shell or roof at the external inspection.", clauses: "6.3.2.2" });
   if (selections.cathodicProtection) { findings.push({ id: "cp", severity: "info", title: "Cathodic protection surveys", detail: "Periodic surveys per API RP 651, reviewed by the owner/operator, by competent personnel. Effective CP allows UPr = 0 in the MRT calculation.", clauses: "6.3.4 · 4.4.5.1" }); }
+  if (isBottomType && context.criticalZone && zoneLife !== null && state !== "incomplete" && state !== "below-minimum") {
+    if (zoneLife <= 0) findings.push({ id: "critical-zone-below", severity: "stop", title: "Critical zone at or below its minimum", detail: `Measured ${fmt(context.criticalZone.actualMm)} mm against ${fmt(context.criticalZone.minimumMm)} mm (4.4.5.4). Repair, or have the storage tank engineer evaluate isolated pitting or corroded areas, before the tank continues in service.`, clauses: "4.4.5.4 · 9.11.1.2" });
+    else if (internalGoverning === "critical-zone") findings.push({ id: "critical-zone-governs", severity: "review", title: `Critical zone governs the internal interval — ${fmt(zoneLife)} years`, detail: `The critical zone (${fmt(context.criticalZone.actualMm)} mm) reaches its ${fmt(context.criticalZone.minimumMm)} mm minimum before the general bottom reaches MRT (${fmt(generalInterval ?? 0)} yr). The bottom rate (${fmt(rate, 3)} mm/yr) is assumed for the critical zone; if the zone has its own measured rate, the engineer should use it. Isolated pitting there may be judged against Table 4.4 instead (4.4.5.4).`, clauses: "4.4.5.4" });
+  } else if (isBottomType && component === "bottom" && !context.criticalZone && state !== "incomplete" && state !== "below-minimum") {
+    findings.push({ id: "critical-zone-missing", severity: "review", title: "Critical zone not assessed", detail: "Enter the lower-shell t min and measured critical-zone thickness above; the critical-zone minimum applies at the next inspection and can shorten the internal interval.", clauses: "4.4.5.4" });
+  }
   if (projectedMrtMm !== null && projectedMrtMm < context.minimumThicknessMm - 1e-9) findings.push({ id: "mrt-below", severity: "stop", title: "Projected MRT falls below the minimum at this interval", detail: `At ${fmt(internalIntervalYears ?? 0)} yr the bottom would be ${fmt(projectedMrtMm)} mm against ${fmt(context.minimumThicknessMm)} mm. Line, repair or replace the bottom, or shorten the interval.`, clauses: "4.4.5.1 · 4.4.5.3" });
   findings.push({ id: "routine", severity: "info", title: "Routine in-service inspection — monthly", detail: "Close visual from the ground by owner/operator personnel at least monthly: leaks, distortion, settlement, corrosion, foundation, coatings, insulation and appurtenances.", clauses: "6.3.1.1 · 6.3.1.2 · 6.3.1.3" });
   findings.push({ id: "records", severity: "record", title: "Records to update", detail: "Construction, inspection history and repair/alteration records; reports include shell and bottom thickness, corrosion rates, remaining life and next inspection dates with recommended intervals.", clauses: "6.8 · 6.9" });
