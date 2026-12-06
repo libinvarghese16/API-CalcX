@@ -1335,3 +1335,10 @@ input[type="number"]::-webkit-inner-spin-button, input[type="number"]::-webkit-o
 .interval-reference .interval-collapse-action { text-transform: none; letter-spacing: normal; font-size: 11px; color: var(--text-soft); }
 .interval-reference #interval-reference-body > p { color: var(--text-soft); font-size: 12px; line-height: 1.6; }
 @media (max-width: 720px) { .interval-reference .reference-heading > .interval-collapse-action { display: inline-flex; } }
+
+/* API 510 interval findings: automatic on-stream checks read from the results */
+.interval-auto-check { display: flex; align-items: center; flex-wrap: wrap; gap: 7px; margin: 0; padding: 6px 0; color: var(--text-soft); font-size: 12px; }
+.interval-auto-check svg { color: #c0392b; flex-shrink: 0; }
+.interval-auto-check.is-met svg { color: var(--success); }
+:root[data-theme="dark"] .interval-auto-check svg { color: #f2a097; }
+:root[data-theme="dark"] .interval-auto-check.is-met svg { color: var(--success); }

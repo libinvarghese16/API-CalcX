@@ -203,3 +203,32 @@ export type {
   Api570ServiceOption,
   Api570SoilResistivityBand,
 } from "./api570/inspection-interval.ts";
+export {
+  API510_RATE_DIFFERENCE_SCREEN,
+  addMonthsToYearMonth510,
+  createApi510IntervalSelections,
+  evaluateApi510InspectionInterval,
+  evaluateApi510MawpAtInterval,
+  normalizeApi510IntervalSelections,
+  solveApi510ProjectedMawpInterval,
+} from "./api510/inspection-interval.ts";
+export type {
+  Api510CuiMaterial,
+  Api510EpRiskClass,
+  Api510EpVesselType,
+  Api510FindingSeverity,
+  Api510GoverningTerm,
+  Api510IntervalBasis,
+  Api510IntervalContext,
+  Api510IntervalDerivationRow,
+  Api510IntervalEvaluation,
+  Api510IntervalFinding,
+  Api510IntervalSelections,
+  Api510IntervalState,
+  Api510Lining,
+  Api510MawpAtThickness,
+  Api510MawpCheck,
+  Api510OnStreamCheck,
+  Api510PlannedInspection,
+  Api510PrdService,
+} from "./api510/inspection-interval.ts";

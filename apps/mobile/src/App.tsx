@@ -2,6 +2,9 @@ import { AccountSecurityGate, useAccountAccess, useAccountAccessState } from "./
 import { AccountManagement } from "./account/AccountManagement.tsx";
 import { DecimalNumberInput } from "./components/DecimalNumberInput.tsx";
 import { RemainingLifeAdditions } from "./components/RemainingLifeAdditions.tsx";
+import { Api510IntervalFindings } from "./api510/Api510IntervalFindings.tsx";
+import { normalizeApi510IntervalSelections } from "@api-calc-pro/calc-engine";
+import type { Api510IntervalContext, Api510IntervalSelections } from "@api-calc-pro/calc-engine";
 import type { RemainingLifeAdditionsState } from "./components/RemainingLifeAdditions.tsx";
 import { ExcelDownloadButton } from "./excel/ExcelDownloadButton.tsx";
 import { MonthYearField, useCurrentMonth, serviceDateHelp } from "./components/MonthYearField.tsx";
@@ -1234,6 +1237,7 @@ function CalculatorPreview({ onBack, onNeedProject, notify, projects, initialCal
   const [originalThickness, setOriginalThickness] = useState(initialInputs?.originalThickness ?? "18.00");
   const [previousThickness, setPreviousThickness] = useState(initialInputs?.previousThickness ?? "16.50");
   const [repairAdditions, setRepairAdditions] = useState<RemainingLifeAdditionsState>(() => initialInputs?.repairAdditions ?? {});
+  const [intervalFindings, setIntervalFindings] = useState<Api510IntervalSelections | undefined>(() => normalizeApi510IntervalSelections(initialInputs?.intervalFindings));
   const [actualThickness, setActualThickness] = useState(initialInputs?.actualThickness ?? "15.80");
   const [minimumMode, setMinimumMode] = useState<AutomaticValueMode>(initialInputs?.minimumMode ?? "auto");
   const [manualMinimumThickness, setManualMinimumThickness] = useState(initialInputs?.manualMinimumThickness ?? "");
@@ -1340,12 +1344,53 @@ function CalculatorPreview({ onBack, onNeedProject, notify, projects, initialCal
     if (component === "flat-circular") return calculateFlatCircularHead({ ...input, diameterOrShortSpanMm, attachmentFactor: Number(attachmentFactor) });
     return calculateCylindricalShell(input);
   }, [actualThicknessMm, attachmentFactor, component, crownRadiusMm, diameterOrShortSpanMm, efficiency, halfApexAngle, insideDiameterMm, manualMinimumThicknessMm, minimumMode, nextInspectionYears, originalThicknessMm, pressureMpa, previousThicknessMm, selectedInspectionYears.value, selectedServiceYears.value, selectedStress.value, sphericalRadiusMm]);
+  // Read-only inputs for the API 510 interval findings section. The component
+  // calculation above is not changed; the same calculators are called again
+  // with a different thickness only to project MAWP at a proposed interval.
+  const intervalMawpAt = useMemo(() => (thicknessMm: number) => {
+    const baseInput = {
+      insideDiameterMm,
+      designPressureMpa: pressureMpa,
+      allowableStressMpa: selectedStress.value,
+      jointEfficiency: Number(efficiency),
+      originalThicknessMm,
+      previousThicknessMm,
+      actualThicknessMm: thicknessMm,
+      yearsInService: selectedServiceYears.value,
+      yearsSincePreviousInspection: selectedInspectionYears.value,
+      nextInspectionYears: Number(nextInspectionYears),
+    };
+    const input = minimumMode === "manual" ? { ...baseInput, minimumThicknessMm: manualMinimumThicknessMm } : baseInput;
+    if (component === "spherical") return calculateSphericalShell(input).governingMawpMpa;
+    if (component === "ellipsoidal") return calculateEllipsoidalHead(input).governingMawpMpa;
+    if (component === "torispherical") return calculateTorisphericalHead({ ...input, crownRadiusMm }).governingMawpMpa;
+    if (component === "hemispherical") return calculateHemisphericalHead({ ...input, sphericalRadiusMm }).governingMawpMpa;
+    if (component === "conical") return calculateConicalHead({ ...input, outsideDiameterMm: insideDiameterMm, halfApexAngleDeg: Number(halfApexAngle) }).governingMawpMpa;
+    if (component === "flat-circular") return calculateFlatCircularHead({ ...input, diameterOrShortSpanMm, attachmentFactor: Number(attachmentFactor) }).governingMawpMpa;
+    return calculateCylindricalShell(input).governingMawpMpa;
+  }, [attachmentFactor, component, crownRadiusMm, diameterOrShortSpanMm, efficiency, halfApexAngle, insideDiameterMm, manualMinimumThicknessMm, minimumMode, nextInspectionYears, originalThicknessMm, pressureMpa, previousThicknessMm, selectedInspectionYears.value, selectedServiceYears.value, selectedStress.value, sphericalRadiusMm]);
+  const intervalPressureToMpa = useMemo(() => (value: number) => convertUnitToSI(value, "pressure", pressureInputUnit), [pressureInputUnit]);
   const automaticMinimumDisplay = Number.isFinite(result.minimumThicknessUsedMm)
     ? formatConvertedInput(convertSIToUnit(result.minimumThicknessUsedMm, "length", minimumThicknessInputUnit), "length", minimumThicknessInputUnit)
     : "";
   const calculatorDefinition = api510CalculatorFor(component);
   const componentLabel = calculatorDefinition.title;
-  const inputSnapshot: Api510InputSnapshot = { repairAdditions,
+  const intervalContext: Api510IntervalContext = useMemo(() => ({
+    ok: result.ok,
+    componentLabel,
+    actualThicknessMm,
+    previousThicknessMm,
+    minimumThicknessMm: result.minimumThicknessUsedMm,
+    remainingLifeYears: result.remainingLifeYears,
+    longTermRateMmPerYear: result.longTermCorrosionRateMmPerYear,
+    shortTermRateMmPerYear: result.shortTermCorrosionRateMmPerYear,
+    governingRateMmPerYear: result.governingCorrosionRateMmPerYear,
+    longRateAvailable: selectedServiceYears.value > 0,
+    shortRateAvailable: selectedInspectionYears.value > 0 && previousThicknessMm > 0,
+    designPressureMpa: pressureMpa,
+    designTemperatureC,
+  }), [actualThicknessMm, componentLabel, designTemperatureC, pressureMpa, previousThicknessMm, result, selectedInspectionYears.value, selectedServiceYears.value]);
+  const inputSnapshot: Api510InputSnapshot = { repairAdditions, intervalFindings,
     component,
     unitSystem,
     pressureUnit: pressureInputUnit,
@@ -1789,6 +1834,7 @@ function CalculatorPreview({ onBack, onNeedProject, notify, projects, initialCal
         </aside>
       </div>
       <RemainingLifeAdditions showMfl={false} value={repairAdditions} onChange={setRepairAdditions} sources={[{ id: component, label: componentLabel, originalThickness: originalThicknessMm, minimumThickness: result.minimumThicknessUsedMm, longRate: selectedServiceYears.value > 0 ? result.longTermCorrosionRateMmPerYear : null, shortRate: selectedInspectionYears.value > 0 && previousThicknessMm > 0 ? result.shortTermCorrosionRateMmPerYear : null, ready: result.ok }]} />
+      <Api510IntervalFindings value={intervalFindings} onChange={setIntervalFindings} context={intervalContext} mawpAt={intervalMawpAt} asOf={{ year: currentYear, month: currentMonth }} pressureUnitLabel={pressureInputUnit} toMpa={intervalPressureToMpa} designPressureLabel={pressure} />
       {saveDialogOpen ? (
         <div className="modal-backdrop" role="presentation" onMouseDown={(event) => { if (event.target === event.currentTarget) setSaveDialogOpen(false); }}>
           <section className="modal-card save-calculation-modal" role="dialog" aria-modal="true" aria-labelledby="save-calculation-title">

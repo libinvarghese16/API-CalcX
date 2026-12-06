@@ -1,5 +1,5 @@
 import type { RemainingLifeAdditionsState } from "./repair-life-state.ts";
-import type { Api570IntervalSelections } from "@api-calc-pro/calc-engine";
+import type { Api510IntervalSelections, Api570IntervalSelections } from "@api-calc-pro/calc-engine";
 import type {
   Api653AnnularPlateInputSI,
   Api653AnnularPlateResultSI,
@@ -49,6 +49,8 @@ export type PressureVesselComponent = "cylindrical" | "spherical" | "ellipsoidal
 
 export interface Api510InputSnapshot {
   repairAdditions?: RemainingLifeAdditionsState;
+  /** API 510 inspection interval findings selections (display only; no effect on calculations). */
+  intervalFindings?: Api510IntervalSelections;
   component: PressureVesselComponent;
   unitSystem: UnitSystem;
   pressureUnit?: EngineeringUnit;
