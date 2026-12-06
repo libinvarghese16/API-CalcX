@@ -63,8 +63,8 @@ function initialUnitFields(variant: Api653PlateVariant): UnitFieldMap {
     internalPitting: { value: "0", unit: "mm", quantity: "length" },
     undersideRate: { value: "0.1", unit: "mm", quantity: "length" },
     topSideRate: { value: "0.08", unit: "mm", quantity: "length" },
-    lowerShellMinimum: { value: "6", unit: "mm", quantity: "length" },
-    criticalZoneActual: { value: "5", unit: "mm", quantity: "length" },
+    lowerShellMinimum: { value: "0", unit: "mm", quantity: "length" },
+    criticalZoneActual: { value: "0", unit: "mm", quantity: "length" },
   } : {
     tankDiameter: { value: "30", unit: "m", quantity: "length" },
     liquidHeight: { value: "18", unit: "m", quantity: "length" },
@@ -77,8 +77,8 @@ function initialUnitFields(variant: Api653PlateVariant): UnitFieldMap {
     internalPitting: { value: "0", unit: "mm", quantity: "length" },
     undersideRate: { value: "0.08", unit: "mm", quantity: "length" },
     topSideRate: { value: "0.08", unit: "mm", quantity: "length" },
-    lowerShellMinimum: { value: "6", unit: "mm", quantity: "length" },
-    criticalZoneActual: { value: "4", unit: "mm", quantity: "length" },
+    lowerShellMinimum: { value: "0", unit: "mm", quantity: "length" },
+    criticalZoneActual: { value: "0", unit: "mm", quantity: "length" },
   };
 }
 
