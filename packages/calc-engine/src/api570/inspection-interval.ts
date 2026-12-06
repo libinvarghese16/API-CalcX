@@ -449,8 +449,12 @@ export function evaluateApi570InspectionInterval(context: Api570IntervalContext,
   if (cuiSusceptible) {
     references.add("cui");
     const excluded = remainingLifeYears !== null && remainingLifeYears > 10;
+    // 5.8 prints the carbon-steel upper limit as 350 °F (177 °C); 6.4 prints it as 350 °F (175 °C). The wider 5.8 range is used.
+    const edgeNote = selections.cuiMaterial === "carbon-low-alloy" && operatingTemperatureC > 175 && operatingTemperatureC <= 177
+      ? " Note: the operating temperature is between 175 and 177 °C. API 570 5.8 sets the carbon-steel upper limit at 350 °F (177 °C) while 6.4 prints 350 °F (175 °C); this tool treats the piping as susceptible (5.8)."
+      : "";
     const targetText = cuiTargets ? `If NDE is applied: about ${cuiTargets.damagedPercent}% of damaged-insulation locations and ${cuiTargets.undamagedPercent}% of locations without visible damage (separate, not cumulative).` : "Class 4: extent is optional.";
-    findings.push({ id: "cui", severity: "cui", title: `CUI susceptible — ${range.label}${!inRange && selections.intermittentService ? " (intermittent service)" : ""}`, detail: `${excluded ? "Remaining life over 10 years: the circuit need not be included in the Table 2 NDE, but external visual inspection and periodic insulation/jacketing checks still apply. " : "Table 2 NDE targets apply after the external visual inspection. "}${targetText} Expand toward 100% if significant CUI is found. Reinstate removed insulation promptly.`, clauses: "5.8 · 6.4 · Table 2" });
+    findings.push({ id: "cui", severity: "cui", title: `CUI susceptible — ${range.label}${!inRange && selections.intermittentService ? " (intermittent service)" : ""}`, detail: `${excluded ? "Remaining life over 10 years: the circuit need not be included in the Table 2 NDE, but external visual inspection and periodic insulation/jacketing checks still apply. " : "Table 2 NDE targets apply after the external visual inspection. "}${targetText} Expand toward 100% if significant CUI is found. Reinstate removed insulation promptly.${edgeNote}`, clauses: "5.8 · 6.4 · Table 2" });
   } else if (selections.insulated) {
     findings.push({ id: "cui-outside", severity: "info", title: "Insulated, outside the CUI-susceptible range", detail: `Operating at ${fmt(operatingTemperatureC, 0)} °C (${range.label}). Consider cycling into the range, shutdowns, and deadlegs or attachments that run cooler.`, clauses: "5.8 · 6.4" });
   } else {

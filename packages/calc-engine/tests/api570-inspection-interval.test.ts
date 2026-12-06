@@ -157,3 +157,20 @@ test("saved selections are normalized; unknown values fall back to defaults", ()
   assert.equal(normalized.insulated, false);
   assert.equal(normalized.applyShortLifeException, true);
 });
+
+test("carbon-steel CUI limit: 177 °C (5.8) is used and the 5.8/6.4 wording difference is noted between 175 and 177 °C", () => {
+  const run = (temperatureC: string) => evaluateApi570InspectionInterval(
+    { ok: true, actualThicknessMm: 10, previousThicknessMm: 10.5, minimumThicknessMm: 5, minimumIsAlertBasis: false, pressureDesignThicknessMm: 3, remainingLifeYears: 20, longTermRateMmPerYear: 0.25, shortTermRateMmPerYear: 0.25, governingRateMmPerYear: 0.25, longRateAvailable: true, shortRateAvailable: true, designPressureMpa: 2, designTemperatureC: 100 },
+    { ...createApi570IntervalSelections(), insulated: true, cuiMaterial: "carbon-low-alloy", operatingTemperatureC: temperatureC },
+  );
+  const at176 = run("176");
+  assert.equal(at176.cuiSusceptible, true);
+  assert.match(at176.findings.find((finding) => finding.id === "cui")?.detail ?? "", /between 175 and 177/);
+  const at170 = run("170");
+  assert.equal(at170.cuiSusceptible, true);
+  assert.doesNotMatch(at170.findings.find((finding) => finding.id === "cui")?.detail ?? "", /between 175 and 177/);
+  const at178 = run("178");
+  assert.equal(at178.cuiSusceptible, false);
+  const at177 = run("177");
+  assert.equal(at177.cuiSusceptible, true);
+});
