@@ -2,6 +2,9 @@ import { DecimalNumberInput } from "../components/DecimalNumberInput.tsx";
 import { RemainingLifeAdditions } from "../components/RemainingLifeAdditions.tsx";
 import type { RemainingLifeAdditionsState } from "../components/RemainingLifeAdditions.tsx";
 import { MonthYearField, useCurrentMonth, serviceDateHelp } from "../components/MonthYearField.tsx";
+import { Api653IntervalFindings } from "./Api653IntervalFindings.tsx";
+import { normalizeApi653IntervalSelections } from "@api-calc-pro/calc-engine";
+import type { Api653IntervalContext, Api653IntervalSelections } from "@api-calc-pro/calc-engine";
 import { useEffect, useMemo, useState } from "react";
 import {
   calculateApi653ShellAssessment,
@@ -138,6 +141,7 @@ export function Api653ShellCourseCalculator({ onBack, projects, initialCalculati
     return saved ? { ...stored, ...saved, version: 1 } as Api653ShellDraft : stored;
   });
   const [repairAdditions, setRepairAdditions] = useState<RemainingLifeAdditionsState>(() => (initialDraft?.repairAdditions) ?? {});
+  const [intervalFindings, setIntervalFindings] = useState<Api653IntervalSelections | undefined>(() => normalizeApi653IntervalSelections((initialDraft as { intervalFindings?: unknown } | null)?.intervalFindings));
   const [unitSystem, setUnitSystem] = useState<UnitSystem>(initialDraft?.unitSystem ?? "metric");
   const [diameter, setDiameter] = useState<UnitFieldState>(() => initialDraft?.diameter ?? { value: "30", unit: "m", quantity: "length" });
   const [height, setHeight] = useState<UnitFieldState>(() => initialDraft?.height ?? { value: "18", unit: "m", quantity: "length" });
@@ -203,6 +207,18 @@ export function Api653ShellCourseCalculator({ onBack, projects, initialCalculati
     })),
   }), [courses, diameter, height, jointEfficiency, specificGravity, yearsInService, yearsSincePreviousInspection]);
   const result = useMemo(() => calculateApi653ShellAssessment(input), [input, recalculationRevision]);
+  // Read-only view of the least-life shell course for the API 653 interval findings section.
+  const intervalContext = useMemo<Api653IntervalContext>(() => {
+    const row = result.governingRemainingLifeCourseIndex ? result.courses[result.governingRemainingLifeCourseIndex - 1] : result.courses[0];
+    return {
+      ok: result.ok && Boolean(row), component: "shell", componentLabel: "Shell course", governingLabel: row ? `course ${row.courseIndex}` : "shell",
+      actualThicknessMm: row?.actualThicknessMmUsed ?? 0, minimumThicknessMm: row?.minimumThicknessMm ?? 0,
+      originalThicknessMm: row?.asBuiltThicknessMmUsed ?? 0, previousThicknessMm: row?.previousThicknessMmUsed ?? 0,
+      remainingLifeYears: row?.remainingLifeYears ?? 0, governingRateMmPerYear: row?.governingCorrosionRateMmPerYear ?? 0,
+      longTermRateMmPerYear: row?.longTermCorrosionRateMmPerYear ?? 0, shortTermRateMmPerYear: row?.shortTermCorrosionRateMmPerYear ?? 0,
+      longRateAvailable: result.yearsInServiceUsed > 0, shortRateAvailable: result.yearsSincePreviousInspectionUsed > 0 && (row?.previousThicknessMmUsed ?? 0) > 0,
+    };
+  }, [result]);
   const error = result.issues.find((issue) => issue.severity === "error");
   const warning = result.issues.find((issue) => issue.severity === "warning");
   const manualOverrideActive = serviceYearsMode === "manual" || inspectionYearsMode === "manual" || courses.some((course) => course.productStressMode === "manual" || course.hydroStressMode === "manual");
@@ -263,7 +279,7 @@ export function Api653ShellCourseCalculator({ onBack, projects, initialCalculati
     if (mode === "manual" && inspectionYears.yearsSincePreviousInspection !== null) setManualInspectionYears(String(inspectionYears.yearsSincePreviousInspection));
     setInspectionYearsMode(mode);
   };
-  const reset = () => { setRepairAdditions({});
+  const reset = () => { setRepairAdditions({}); setIntervalFindings(undefined);
     setUnitSystem("metric");
     setDiameter({ value: "30", unit: "m", quantity: "length" });
     setHeight({ value: "18", unit: "m", quantity: "length" });
@@ -305,7 +321,7 @@ export function Api653ShellCourseCalculator({ onBack, projects, initialCalculati
     }
   };
 
-  const inputSnapshot = useMemo<Api653InputSnapshot>(() => ({ calculatorId: "shell-course", unitSystem, formState: { repairAdditions, version: 1, unitSystem, diameter, height, specificGravity, jointEfficiency, buildYear, buildMonth, previousInspectionMonth, previousInspectionYear, serviceYearsMode, inspectionYearsMode, manualServiceYears, manualInspectionYears, courses }, engineInput: input }), [repairAdditions, buildYear, buildMonth, previousInspectionMonth, courses, diameter, height, input, inspectionYearsMode, jointEfficiency, manualInspectionYears, manualServiceYears, previousInspectionYear, serviceYearsMode, specificGravity, unitSystem]);
+  const inputSnapshot = useMemo<Api653InputSnapshot>(() => ({ calculatorId: "shell-course", unitSystem, formState: { repairAdditions, intervalFindings, version: 1, unitSystem, diameter, height, specificGravity, jointEfficiency, buildYear, buildMonth, previousInspectionMonth, previousInspectionYear, serviceYearsMode, inspectionYearsMode, manualServiceYears, manualInspectionYears, courses }, engineInput: input }), [repairAdditions, intervalFindings, buildYear, buildMonth, previousInspectionMonth, courses, diameter, height, input, inspectionYearsMode, jointEfficiency, manualInspectionYears, manualServiceYears, previousInspectionYear, serviceYearsMode, specificGravity, unitSystem]);
   const reportDefinition: Api653WorkflowReportDefinition = {
     reportKind: "Shell course calculation report",
     basisTitle: "Tank and shell design basis",
@@ -388,5 +404,6 @@ export function Api653ShellCourseCalculator({ onBack, projects, initialCalculati
       <section className="trace-card"><p className="eyebrow">Supporting results</p><h3>Calculation details</h3><div><span>Active courses</span><strong>{result.courses.length}</strong></div><div><span>Years in service</span><strong>{formatDisplayNumber(result.yearsInServiceUsed)}</strong></div><div><span>Years since previous</span><strong>{formatDisplayNumber(result.yearsSincePreviousInspectionUsed)}</strong></div><div><span>Tank basis</span><strong>{formatHeight(result.diameterMUsed)} × {formatHeight(result.totalHeightMUsed)} {heightUnit}</strong></div><div><span>Specific gravity / E</span><strong>{formatDisplayNumber(result.specificGravityUsed)} / {formatDisplayNumber(result.jointEfficiencyUsed)}</strong></div><div><span>Manual overrides</span><strong>{manualOverrideActive ? "Active" : "None"}</strong></div><div><span>Limiting fill course</span><strong>{result.limitingOperatingFillCourseIndex ? `Course ${result.limitingOperatingFillCourseIndex}` : "—"}</strong></div></section>
     </aside></div>
     <RemainingLifeAdditions value={repairAdditions} onChange={setRepairAdditions} sources={result.courses.map(row => ({ id: courses[row.courseIndex - 1]?.repairId ?? String(row.courseIndex), label: "Shell course " + row.courseIndex, originalThickness: row.asBuiltThicknessMmUsed, minimumThickness: row.minimumThicknessMm, longRate: result.yearsInServiceUsed > 0 ? row.longTermCorrosionRateMmPerYear : null, shortRate: result.yearsSincePreviousInspectionUsed > 0 && row.previousThicknessMmUsed > 0 ? row.shortTermCorrosionRateMmPerYear : null, ready: result.ok && row.actualThicknessMmUsed > 0 && row.minimumThicknessMm > 0 && row.asBuiltThicknessMmUsed > 0 }))} />
+    <Api653IntervalFindings value={intervalFindings} onChange={setIntervalFindings} context={intervalContext} asOf={{ year: currentYear, month: currentMonth }} />
   </div>;
 }

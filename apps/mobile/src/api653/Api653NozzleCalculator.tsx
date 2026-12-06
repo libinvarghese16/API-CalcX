@@ -2,6 +2,9 @@ import { DecimalNumberInput } from "../components/DecimalNumberInput.tsx";
 import { RemainingLifeAdditions } from "../components/RemainingLifeAdditions.tsx";
 import type { RemainingLifeAdditionsState } from "../components/RemainingLifeAdditions.tsx";
 import { MonthYearField, useCurrentMonth, serviceDateHelp } from "../components/MonthYearField.tsx";
+import { Api653IntervalFindings } from "./Api653IntervalFindings.tsx";
+import { normalizeApi653IntervalSelections } from "@api-calc-pro/calc-engine";
+import type { Api653IntervalContext, Api653IntervalSelections } from "@api-calc-pro/calc-engine";
 import { useMemo, useState } from "react";
 import {
   API653_NOZZLE_PRESSURE_CLASSES,
@@ -120,6 +123,7 @@ function lifeDisplay(value: number | null): string {
 export function Api653NozzleCalculator({ onBack, projects, initialCalculation, onSave, onReview, onApprove, onNeedProject, notify }: Api653CalculatorWorkflowProps & { onBack: () => void }) {
   const savedState = (initialCalculation?.inputs.formState ?? {}) as Partial<{ unitSystem: UnitSystem; material: Api653NozzleMaterial; operatingTemperature: UnitFieldState; pressureClass: Api653NozzlePressureClass; buildYear: string; buildMonth: string; previousInspectionMonth: string; previousInspectionYear: string; serviceYearsMode: AutomaticValueMode; inspectionYearsMode: AutomaticValueMode; manualServiceYears: string; manualInspectionYears: string; nozzles: NozzleState[] }>;
   const [repairAdditions, setRepairAdditions] = useState<RemainingLifeAdditionsState>(() => (initialCalculation?.inputs.formState?.repairAdditions as RemainingLifeAdditionsState | undefined) ?? {});
+  const [intervalFindings, setIntervalFindings] = useState<Api653IntervalSelections | undefined>(() => normalizeApi653IntervalSelections(initialCalculation?.inputs.formState?.intervalFindings));
   const [unitSystem, setUnitSystem] = useState<UnitSystem>(savedState.unitSystem ?? "metric");
   const [material, setMaterial] = useState<Api653NozzleMaterial>(savedState.material ?? "carbon steel");
   const [operatingTemperature, setOperatingTemperature] = useState<UnitFieldState>(savedState.operatingTemperature ?? { value: "200", unit: "C", quantity: "temperature" });
@@ -187,15 +191,28 @@ export function Api653NozzleCalculator({ onBack, projects, initialCalculation, o
   };
   const changeServiceMode = (mode: AutomaticValueMode) => { if (mode === "manual" && serviceYears.yearsInService !== null) setManualServiceYears(String(serviceYears.yearsInService)); setServiceYearsMode(mode); };
   const changeInspectionMode = (mode: AutomaticValueMode) => { if (mode === "manual" && inspectionYears.yearsSincePreviousInspection !== null) setManualInspectionYears(String(inspectionYears.yearsSincePreviousInspection)); setInspectionYearsMode(mode); };
-  const reset = () => { setRepairAdditions({});
+  const reset = () => { setRepairAdditions({}); setIntervalFindings(undefined);
     setUnitSystem("metric"); setMaterial("carbon steel"); setOperatingTemperature({ value: "200", unit: "C", quantity: "temperature" }); setPressureClass("300");
     setBuildMonth(""); setPreviousInspectionMonth("");
     setBuildYear("2006"); setPreviousInspectionYear("2021"); setServiceYearsMode("auto"); setInspectionYearsMode("auto"); setManualServiceYears("20"); setManualInspectionYears("5");
     setNozzles(Array.from({ length: 7 }, (_, index) => makeNozzle(index + 1)));
   };
 
-  const inputSnapshot = useMemo<Api653InputSnapshot>(() => ({ calculatorId: "nozzle", unitSystem, formState: { repairAdditions, unitSystem, material, operatingTemperature, pressureClass, buildYear, buildMonth, previousInspectionMonth, previousInspectionYear, serviceYearsMode, inspectionYearsMode, manualServiceYears, manualInspectionYears, nozzles }, engineInput: input }), [repairAdditions, buildYear, buildMonth, previousInspectionMonth, input, inspectionYearsMode, manualInspectionYears, manualServiceYears, material, nozzles, operatingTemperature, pressureClass, previousInspectionYear, serviceYearsMode, unitSystem]);
+  const inputSnapshot = useMemo<Api653InputSnapshot>(() => ({ calculatorId: "nozzle", unitSystem, formState: { repairAdditions, intervalFindings, unitSystem, material, operatingTemperature, pressureClass, buildYear, buildMonth, previousInspectionMonth, previousInspectionYear, serviceYearsMode, inspectionYearsMode, manualServiceYears, manualInspectionYears, nozzles }, engineInput: input }), [repairAdditions, intervalFindings, buildYear, buildMonth, previousInspectionMonth, input, inspectionYearsMode, manualInspectionYears, manualServiceYears, material, nozzles, operatingTemperature, pressureClass, previousInspectionYear, serviceYearsMode, unitSystem]);
   const governingNozzle = result.minimumRemainingLifeNozzleIndex ? result.nozzles[result.minimumRemainingLifeNozzleIndex - 1] : null;
+  // Read-only view of the least-life nozzle for the API 653 interval findings section.
+  const intervalContext = useMemo<Api653IntervalContext>(() => {
+    const row = result.minimumRemainingLifeNozzleIndex ? result.nozzles[result.minimumRemainingLifeNozzleIndex - 1] : result.nozzles.find((item) => item.active);
+    return {
+      ok: result.ok && Boolean(row), component: "nozzle", componentLabel: "Shell nozzle", governingLabel: row ? `nozzle ${row.nozzleIndex}` : "nozzle",
+      actualThicknessMm: row?.actualThicknessMmUsed ?? 0, minimumThicknessMm: row?.minimumThicknessMmUsed ?? 0,
+      originalThicknessMm: row?.originalThicknessMmUsed ?? 0, previousThicknessMm: row?.previousThicknessMmUsed ?? 0,
+      remainingLifeYears: row?.remainingLifeYears ?? Number.POSITIVE_INFINITY,
+      governingRateMmPerYear: row?.governingCorrosionRateMmPerYear ?? 0,
+      longTermRateMmPerYear: row?.longTermCorrosionRateMmPerYear ?? 0, shortTermRateMmPerYear: row?.shortTermCorrosionRateMmPerYear ?? 0,
+      longRateAvailable: input.yearsInService > 0, shortRateAvailable: input.yearsSincePreviousInspection > 0 && (row?.previousThicknessMmUsed ?? 0) > 0,
+    };
+  }, [input, result]);
   const reportDefinition: Api653WorkflowReportDefinition = {
     reportKind: "Tank nozzle calculation report",
     basisTitle: "Nozzle material and rating basis",
@@ -269,5 +286,6 @@ export function Api653NozzleCalculator({ onBack, projects, initialCalculation, o
       <section className="trace-card"><p className="eyebrow">Supporting results</p><h3>Calculation details</h3><div><span>Active nozzles</span><strong>{result.assessedNozzleCount}</strong></div><div><span>Years in service</span><strong>{formatDisplayNumber(result.yearsInServiceUsed)}</strong></div><div><span>Years since previous</span><strong>{formatDisplayNumber(result.yearsSincePreviousInspectionUsed)}</strong></div><div><span>Material / class</span><strong>{result.materialLabel} / {result.pressureClass}</strong></div><div><span>Operating temperature</span><strong>{formatTemperature(result.operatingTemperatureCUsed)} {temperatureUnit}</strong></div><div><span>Manual overrides</span><strong>{manualOverrideActive ? "Active" : "None"}</strong></div><div><span>Open-ended life</span><strong>{result.hasOpenEndedRemainingLife ? "Present" : "None"}</strong></div></section>
     </aside></div>
     <RemainingLifeAdditions value={repairAdditions} onChange={setRepairAdditions} sources={result.nozzles.filter(row => row.active).map(row => ({ id: nozzles[row.nozzleIndex - 1]?.repairId ?? String(row.nozzleIndex), label: "Nozzle " + row.nozzleIndex, originalThickness: row.originalThicknessMmUsed, minimumThickness: row.minimumThicknessMmUsed, longRate: input.yearsInService > 0 ? row.longTermCorrosionRateMmPerYear : null, shortRate: input.yearsSincePreviousInspection > 0 && row.previousThicknessMmUsed > 0 ? row.shortTermCorrosionRateMmPerYear : null, ready: result.ok && row.actualThicknessMmUsed > 0 && row.minimumThicknessMmUsed > 0 && row.originalThicknessMmUsed > 0 }))} />
+    <Api653IntervalFindings value={intervalFindings} onChange={setIntervalFindings} context={intervalContext} asOf={{ year: currentYear, month: currentMonth }} />
   </div>;
 }

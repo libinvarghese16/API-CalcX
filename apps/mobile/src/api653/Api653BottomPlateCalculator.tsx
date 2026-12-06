@@ -4,6 +4,9 @@ import type { RemainingLifeAdditionsState } from "../components/RemainingLifeAdd
 import { Api653PostRepairAssessment, createPostRepairInput } from "./Api653PostRepairAssessment.tsx";
 import type { Api653PostRepairInput } from "@api-calc-pro/calc-engine";
 import { MonthYearField, useCurrentMonth, serviceDateHelp } from "../components/MonthYearField.tsx";
+import { Api653IntervalFindings } from "./Api653IntervalFindings.tsx";
+import { normalizeApi653IntervalSelections } from "@api-calc-pro/calc-engine";
+import type { Api653IntervalContext, Api653IntervalSelections } from "@api-calc-pro/calc-engine";
 import { useMemo, useState } from "react";
 import {
   calculateApi653AnnularPlate,
@@ -138,6 +141,7 @@ export function Api653PlateRemainingLifeCalculator({ onBack, variant, projects, 
   const isAnnular = variant === "annular";
   const savedState = (initialCalculation?.inputs.formState ?? {}) as Partial<{ postRepair: Api653PostRepairInput; unitSystem: UnitSystem; fields: UnitFieldMap; specificGravity: string; calculatedStressMode: AutomaticValueMode; minimumThicknessMode: AutomaticValueMode; bottomMinimumBasis: Api653BottomMinimumThicknessBasis; reducedMinimumCriteriaConfirmed: boolean; projectionYears: string; undersideRateMode: Api653BottomCorrosionRateMode; topSideRateMode: Api653BottomCorrosionRateMode; highSpecificGravityBasisConfirmed: boolean; buildYear: string; buildMonth: string; previousInspectionMonth: string; previousInspectionYear: string; serviceYearsMode: AutomaticValueMode; inspectionYearsMode: AutomaticValueMode; manualServiceYears: string; manualInspectionYears: string }>;
   const [repairAdditions, setRepairAdditions] = useState<RemainingLifeAdditionsState>(() => (initialCalculation?.inputs.formState?.repairAdditions as RemainingLifeAdditionsState | undefined) ?? {});
+  const [intervalFindings, setIntervalFindings] = useState<Api653IntervalSelections | undefined>(() => normalizeApi653IntervalSelections(initialCalculation?.inputs.formState?.intervalFindings));
   const [postRepair, setPostRepair] = useState<Api653PostRepairInput>(() => savedState.postRepair ?? createPostRepairInput());
   const [unitSystem, setUnitSystem] = useState<UnitSystem>(savedState.unitSystem ?? "metric");
   const [fields, setFields] = useState<UnitFieldMap>(() => savedState.fields ?? initialUnitFields(variant));
@@ -223,6 +227,22 @@ export function Api653PlateRemainingLifeCalculator({ onBack, variant, projects, 
   }), [calculatedStressMode, fields, highSpecificGravityBasisConfirmed, minimumThicknessMode, specificGravity, yearsInService, yearsSincePreviousInspection]);
   const bottomResult = useMemo(() => calculateApi653BottomPlate(bottomInput), [bottomInput, recalculationRevision]);
   const annularResult = useMemo(() => calculateApi653AnnularPlate(annularInput), [annularInput, recalculationRevision]);
+  // Read-only view of the bottom or annular result for the API 653 interval findings section.
+  const intervalContext = useMemo<Api653IntervalContext>(() => (isAnnular ? {
+    ok: annularResult.ok, component: "annular", componentLabel: "Annular plate", governingLabel: "annular ring",
+    actualThicknessMm: annularResult.governingThicknessMm, minimumThicknessMm: annularResult.minimumThicknessMmUsed,
+    originalThicknessMm: annularResult.originalThicknessMmUsed, previousThicknessMm: annularResult.previousThicknessMmUsed,
+    remainingLifeYears: annularResult.remainingLifeYears, governingRateMmPerYear: annularResult.governingCorrosionRateMmPerYear,
+    longTermRateMmPerYear: annularResult.longTermCorrosionRateMmPerYear, shortTermRateMmPerYear: annularResult.shortTermCorrosionRateMmPerYear,
+    longRateAvailable: annularResult.yearsInServiceUsed > 0, shortRateAvailable: annularResult.yearsSincePreviousInspectionUsed > 0 && annularResult.previousThicknessMmUsed > 0,
+  } : {
+    ok: bottomResult.ok && bottomResult.generalBottomAssessmentReady, component: "bottom", componentLabel: "Tank bottom", governingLabel: "bottom plate",
+    actualThicknessMm: bottomResult.governingThicknessMm, minimumThicknessMm: bottomResult.minimumThicknessMmUsed,
+    originalThicknessMm: bottomResult.originalThicknessMmUsed, previousThicknessMm: bottomResult.previousThicknessMmUsed,
+    remainingLifeYears: bottomResult.remainingLifeYears, governingRateMmPerYear: bottomResult.governingCorrosionRateMmPerYear,
+    longTermRateMmPerYear: bottomResult.maximumCorrosionRateLongMmPerYear, shortTermRateMmPerYear: bottomResult.maximumCorrosionRateShortMmPerYear,
+    longRateAvailable: bottomResult.yearsInServiceUsed > 0, shortRateAvailable: bottomResult.yearsSincePreviousInspectionUsed > 0 && bottomResult.previousThicknessMmUsed > 0,
+  }), [annularResult, bottomResult, isAnnular]);
   const result = isAnnular ? annularResult : bottomResult;
   const error = result.issues.find((issue) => issue.severity === "error");
   const warning = result.issues.find((issue) => issue.severity === "warning");
@@ -237,7 +257,7 @@ export function Api653PlateRemainingLifeCalculator({ onBack, variant, projects, 
     setInspectionYearsMode(mode);
   };
   const reset = () => {
-    setPostRepair(createPostRepairInput()); setRepairAdditions({});
+    setPostRepair(createPostRepairInput()); setRepairAdditions({}); setIntervalFindings(undefined);
     setUnitSystem("metric"); setFields(initialUnitFields(variant)); setSpecificGravity("0.9"); setCalculatedStressMode("auto"); setMinimumThicknessMode("auto"); setBottomMinimumBasis("table-4.4-standard"); setReducedMinimumCriteriaConfirmed(false); setProjectionYears("10"); setUndersideRateMode("auto"); setTopSideRateMode("auto"); setHighSpecificGravityBasisConfirmed(false); setBuildMonth(""); setPreviousInspectionMonth(""); setBuildYear("2006"); setPreviousInspectionYear("2021"); setServiceYearsMode("auto"); setInspectionYearsMode("auto"); setManualServiceYears("20"); setManualInspectionYears("5");
   };
 
@@ -313,9 +333,9 @@ export function Api653PlateRemainingLifeCalculator({ onBack, variant, projects, 
   const inputSnapshot = useMemo<Api653InputSnapshot>(() => ({
     calculatorId,
     unitSystem,
-    formState: { repairAdditions, postRepair, unitSystem, fields, specificGravity, calculatedStressMode, minimumThicknessMode, bottomMinimumBasis, reducedMinimumCriteriaConfirmed, projectionYears, undersideRateMode, topSideRateMode, highSpecificGravityBasisConfirmed, buildYear, buildMonth, previousInspectionMonth, previousInspectionYear, serviceYearsMode, inspectionYearsMode, manualServiceYears, manualInspectionYears },
+    formState: { repairAdditions, intervalFindings, postRepair, unitSystem, fields, specificGravity, calculatedStressMode, minimumThicknessMode, bottomMinimumBasis, reducedMinimumCriteriaConfirmed, projectionYears, undersideRateMode, topSideRateMode, highSpecificGravityBasisConfirmed, buildYear, buildMonth, previousInspectionMonth, previousInspectionYear, serviceYearsMode, inspectionYearsMode, manualServiceYears, manualInspectionYears },
     engineInput: isAnnular ? annularInput : bottomInput,
-  }), [repairAdditions, postRepair, annularInput, bottomInput, bottomMinimumBasis, buildYear, buildMonth, previousInspectionMonth, calculatedStressMode, calculatorId, fields, highSpecificGravityBasisConfirmed, inspectionYearsMode, isAnnular, manualInspectionYears, manualServiceYears, minimumThicknessMode, previousInspectionYear, projectionYears, reducedMinimumCriteriaConfirmed, serviceYearsMode, specificGravity, topSideRateMode, undersideRateMode, unitSystem]);
+  }), [repairAdditions, intervalFindings, postRepair, annularInput, bottomInput, bottomMinimumBasis, buildYear, buildMonth, previousInspectionMonth, calculatedStressMode, calculatorId, fields, highSpecificGravityBasisConfirmed, inspectionYearsMode, isAnnular, manualInspectionYears, manualServiceYears, minimumThicknessMode, previousInspectionYear, projectionYears, reducedMinimumCriteriaConfirmed, serviceYearsMode, specificGravity, topSideRateMode, undersideRateMode, unitSystem]);
   const reportDefinition: Api653WorkflowReportDefinition = {
     reportKind: isAnnular ? "Annular plate calculation report" : "Bottom plate calculation report",
     basisTitle: isAnnular ? "Tank and annular basis" : "Bottom MRT basis",
@@ -463,6 +483,7 @@ export function Api653PlateRemainingLifeCalculator({ onBack, variant, projects, 
       topRate={bottomResult.topSideCorrosionRateMmPerYear}
       basisReady={bottomResult.generalBottomAssessmentReady} />}
     {isAnnular && <RemainingLifeAdditions value={repairAdditions} onChange={setRepairAdditions} sources={[{ id: "annular", label: "API 653 annular plate", originalThickness: annularInput.originalThicknessMm, minimumThickness: annularResult.minimumThicknessMmUsed, longRate: annularInput.yearsInService > 0 ? annularResult.longTermCorrosionRateMmPerYear : null, shortRate: annularInput.yearsSincePreviousInspection > 0 && annularInput.previousThicknessMm > 0 ? annularResult.shortTermCorrosionRateMmPerYear : null, ready: annularResult.ok }]} />}
+    <Api653IntervalFindings value={intervalFindings} onChange={setIntervalFindings} context={intervalContext} asOf={{ year: currentYear, month: currentMonth }} />
   </div>;
 }
 

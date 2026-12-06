@@ -232,3 +232,27 @@ export type {
   Api510PlannedInspection,
   Api510PrdService,
 } from "./api510/inspection-interval.ts";
+export {
+  API653_DEFERRAL_CONDITIONS,
+  API653_RATE_DIFFERENCE_SCREEN,
+  addMonthsToYearMonth653,
+  api653InitialCredits,
+  createApi653IntervalSelections,
+  evaluateApi653InspectionInterval,
+  normalizeApi653IntervalSelections,
+} from "./api653/inspection-interval.ts";
+export type {
+  Api653BottomLining,
+  Api653FindingSeverity,
+  Api653GoverningTerm,
+  Api653InitialCredit,
+  Api653InternalStage,
+  Api653IntervalBasis,
+  Api653IntervalComponent,
+  Api653IntervalContext,
+  Api653IntervalDerivationRow,
+  Api653IntervalEvaluation,
+  Api653IntervalFinding,
+  Api653IntervalSelections,
+  Api653IntervalState,
+} from "./api653/inspection-interval.ts";
