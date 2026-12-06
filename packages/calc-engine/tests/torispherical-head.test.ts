@@ -34,8 +34,8 @@ test("matches the captured legacy API 510 torispherical-head result", () => {
   approximately(result.remainingLifeYears, 22.428571428571455);
   approximately(result.futureCorrosionAllowanceMm, 0.6999999999999993);
   approximately(result.remainingCorrosionAllowanceMm, 2.4400000000000013);
-  approximately(result.futureMawpThicknessMm, 25.1);
-  approximately(result.futureMawpMpa, 1.6610512775668402);
+  approximately(result.futureMawpThicknessMm, 24.400000000000002, 1e-9);
+  approximately(result.futureMawpMpa, 1.6147909097063935, 1e-9);
 });
 
 test("blocks an invalid torispherical crown-radius basis", () => {

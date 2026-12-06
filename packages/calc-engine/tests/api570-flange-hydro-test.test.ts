@@ -92,3 +92,13 @@ test("blocks negative ratings and nominal pipe size", () => {
   assert.equal(result.minimumTestDurationSeconds, 0);
   assert.equal(result.issues.filter((issue) => issue.severity === "error").length, 3);
 });
+
+test("exact 1.5 x rating values are not pushed up a step by unit-conversion residue", async () => {
+  const { calculateApi570FlangeHydroTest: calc, convertUnitToSI: toSI } = await import("../src/index.ts");
+  for (const [bar, expected] of [[6, 9], [12, 18], [14, 21], [24, 36], [102, 153], [6.1, 10], [19.6, 30]] as const) {
+    assert.equal(calc({ pressureRating38CMpa: toSI(bar, "pressure", "Bar") }).hydroTestPressureBar, expected, `${bar} bar`);
+  }
+  for (const [psi, expected] of [[650, 975], [1300, 1950], [2600, 3900], [285, 450], [740, 1125]] as const) {
+    assert.equal(calc({ pressureRating100FMpa: toSI(psi, "pressure", "psi") }).hydroTestPressurePsi, expected, `${psi} psi`);
+  }
+});

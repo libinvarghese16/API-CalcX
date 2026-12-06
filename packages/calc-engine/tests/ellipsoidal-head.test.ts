@@ -32,8 +32,8 @@ test("matches the captured legacy API 510 ellipsoidal-head result", () => {
   approximately(result.remainingLifeYears, 21.428571428571452);
   approximately(result.futureCorrosionAllowanceMm, 0.6999999999999993);
   approximately(result.remainingCorrosionAllowanceMm, 2.3000000000000007);
-  approximately(result.futureMawpThicknessMm, 15.100000000000001);
-  approximately(result.futureMawpMpa, 1.7685594751924594);
+  approximately(result.futureMawpThicknessMm, 14.400000000000002, 1e-9);
+  approximately(result.futureMawpMpa, 1.6866911647227991, 1e-9);
 });
 
 test("blocks invalid ellipsoidal-head pressure basis", () => {

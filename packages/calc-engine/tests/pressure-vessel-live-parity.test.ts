@@ -25,18 +25,18 @@ const liveReferenceInput = {
 };
 
 const cases = [
-  // Cylindrical shell intentionally departs from the deployed future-MAWP route: API 510 basis 27 - 2 x 1.00 = 25.00 mm.
+  // All geometries use the API 510 7.3.3 future-MAWP basis: 27 - 2 x 1.00 = 25.00 mm. Spherical shell uses ASME VIII-1 UG-27(d).
   { name: "cylindrical shell", result: calculateCylindricalShell(liveReferenceInput), required: "13.75", mawp: "3.117", futureMawp: "2.889", futureMawpThickness: "25.00", life: "66.24" },
-  { name: "spherical shell", result: calculateSphericalShell(liveReferenceInput), required: "13.75", mawp: "3.117", futureMawp: "3.003", life: "66.25" },
-  { name: "ellipsoidal head", result: calculateEllipsoidalHead(liveReferenceInput), required: "13.66", mawp: "3.159", futureMawp: "3.042", life: "66.70" },
-  { name: "torispherical head", result: calculateTorisphericalHead({ ...liveReferenceInput, crownRadiusMm: 2000 }), required: "24.18", mawp: "1.787", futureMawp: "1.721", life: "14.10" },
-  { name: "hemispherical head", result: calculateHemisphericalHead({ ...liveReferenceInput, sphericalRadiusMm: 1000 }), required: "6.83", mawp: "6.300", futureMawp: "6.068", life: "100.85" },
-  { name: "conical head", result: calculateConicalHead({ ...liveReferenceInput, outsideDiameterMm: 2000, halfApexAngleDeg: 30 }), required: "15.88", mawp: "2.705", futureMawp: "2.606", life: "55.60" },
-  { name: "flat circular head", result: calculateFlatCircularHead({ ...liveReferenceInput, diameterOrShortSpanMm: 200, attachmentFactor: 0.3 }), required: "12.79", mawp: "7.126", futureMawp: "6.608", life: "71.05" },
+  { name: "spherical shell", result: calculateSphericalShell(liveReferenceInput), required: "6.83", mawp: "6.300", futureMawp: "5.836", futureMawpThickness: "25.00", life: "100.85" },
+  { name: "ellipsoidal head", result: calculateEllipsoidalHead(liveReferenceInput), required: "13.66", mawp: "3.159", futureMawp: "2.925", futureMawpThickness: "25.00", life: "66.70" },
+  { name: "torispherical head", result: calculateTorisphericalHead({ ...liveReferenceInput, crownRadiusMm: 2000 }), required: "24.18", mawp: "1.787", futureMawp: "1.654", futureMawpThickness: "25.00", life: "14.10" },
+  { name: "hemispherical head", result: calculateHemisphericalHead({ ...liveReferenceInput, sphericalRadiusMm: 1000 }), required: "6.83", mawp: "6.300", futureMawp: "5.836", futureMawpThickness: "25.00", life: "100.85" },
+  { name: "conical head", result: calculateConicalHead({ ...liveReferenceInput, outsideDiameterMm: 2000, halfApexAngleDeg: 30 }), required: "15.88", mawp: "2.705", futureMawp: "2.507", futureMawpThickness: "25.00", life: "55.60" },
+  { name: "flat circular head", result: calculateFlatCircularHead({ ...liveReferenceInput, diameterOrShortSpanMm: 200, attachmentFactor: 0.3 }), required: "12.79", mawp: "7.126", futureMawp: "6.109", futureMawpThickness: "25.00", life: "71.05" },
 ] as const;
 
 for (const liveCase of cases) {
-  test(`preserves the deployed ${liveCase.name} base route with the corrected single-interval projection`, () => {
+  test(`preserves the deployed ${liveCase.name} base route (single-interval projection, 2x-loss future MAWP)`, () => {
     const { result } = liveCase;
 
     assert.equal(result.ok, true);
