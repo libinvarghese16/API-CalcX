@@ -34,6 +34,9 @@ import { lifeToneClass } from "../components/life-tone.ts";
 import { formatDisplayNumber } from "../display-precision.ts";
 import { Api570PipingRecordWorkflow } from "./Api570PipingRecordWorkflow.tsx";
 import { Api570MaterialStressFields } from "./Api570MaterialStressFields.tsx";
+import { Api570IntervalFindings } from "./Api570IntervalFindings.tsx";
+import { normalizeApi570IntervalSelections } from "@api-calc-pro/calc-engine";
+import type { Api570IntervalContext, Api570IntervalSelections } from "@api-calc-pro/calc-engine";
 import type {
   ApproveApi570CalculationInput,
   Api570PipingInputSnapshot,
@@ -163,6 +166,7 @@ export function Api570PipingCalculator({ onBack, onNeedProject, notify, projects
 }) {
   const initialInputs = initialCalculation?.inputs.calculatorId === "piping" ? initialCalculation.inputs : undefined;
   const [repairAdditions, setRepairAdditions] = useState<RemainingLifeAdditionsState>(() => initialInputs?.repairAdditions ?? {});
+  const [intervalFindings, setIntervalFindings] = useState<Api570IntervalSelections | undefined>(() => normalizeApi570IntervalSelections(initialInputs?.intervalFindings));
 
   const [unitSystem, setUnitSystem] = useState<UnitSystem>(initialInputs?.unitSystem ?? "metric");
   const [fields, setFields] = useState<UnitFieldMap>(() => initialUnitFields(initialInputs));
@@ -261,7 +265,25 @@ export function Api570PipingCalculator({ onBack, onNeedProject, notify, projects
     : baseInput), [baseInput, fields.manualMinimum, minimumMode]);
   const error = result.issues.find((issue) => issue.severity === "error");
   const warning = result.issues.find((issue) => issue.severity === "warning");
-  const inputSnapshot = useMemo<Api570PipingInputSnapshot>(() => ({ repairAdditions,
+  // Read-only view of the existing result for the API 570 interval findings section. Nothing is recalculated.
+  const intervalEngineInput = useMemo<Api570PipingInputSI>(() => (minimumMode === "manual" ? { ...baseInput, minimumThicknessMm: unitValue(fields.manualMinimum) } : baseInput), [baseInput, fields.manualMinimum, minimumMode]);
+  const intervalContext = useMemo<Api570IntervalContext>(() => ({
+    ok: result.ok,
+    actualThicknessMm: baseInput.actualThicknessMm,
+    previousThicknessMm: baseInput.previousThicknessMm,
+    minimumThicknessMm: result.minimumThicknessUsedMm,
+    minimumIsAlertBasis: result.minimumThicknessBasis === "api574-alert" || result.minimumThicknessBasis === "manual-alert-threshold",
+    pressureDesignThicknessMm: result.pressureDesignThicknessMm,
+    remainingLifeYears: result.remainingLifeYears,
+    longTermRateMmPerYear: result.longTermCorrosionRateMmPerYear,
+    shortTermRateMmPerYear: result.shortTermCorrosionRateMmPerYear,
+    governingRateMmPerYear: result.governingCorrosionRateMmPerYear,
+    longRateAvailable: baseInput.yearsInService > 0,
+    shortRateAvailable: baseInput.yearsSincePreviousInspection > 0 && baseInput.previousThicknessMm > 0,
+    designPressureMpa: baseInput.designPressureMpa,
+    designTemperatureC: baseInput.designTemperatureC ?? 0,
+  }), [baseInput, result]);
+  const inputSnapshot = useMemo<Api570PipingInputSnapshot>(() => ({ repairAdditions, intervalFindings,
     calculatorId: "piping",
     unitSystem,
     fields,
@@ -288,7 +310,7 @@ export function Api570PipingCalculator({ onBack, onNeedProject, notify, projects
     gradeKey,
     stressMode,
     engineInput: minimumMode === "manual" ? { ...baseInput, minimumThicknessMm: unitValue(fields.manualMinimum) } : baseInput,
-  }), [repairAdditions, api574ThicknessBasis, baseInput, buildYear, buildMonth, previousInspectionMonth, designFactor, fields, gradeKey, hydrogenFactor, hydrogenMaterialFactor, inspectionYearsMode, intervalYears, manualInspectionYears, manualServiceYears, materialSpec, minimumMode, nominalPipeSizeIn, pipingCode, previousInspectionYear, qualityFactor, serviceYearsMode, stressMode, structuralMinimumMode, temperatureFactor, unitSystem, weldFactor, yCoefficient]);
+  }), [repairAdditions, intervalFindings, api574ThicknessBasis, baseInput, buildYear, buildMonth, previousInspectionMonth, designFactor, fields, gradeKey, hydrogenFactor, hydrogenMaterialFactor, inspectionYearsMode, intervalYears, manualInspectionYears, manualServiceYears, materialSpec, minimumMode, nominalPipeSizeIn, pipingCode, previousInspectionYear, qualityFactor, serviceYearsMode, stressMode, structuralMinimumMode, temperatureFactor, unitSystem, weldFactor, yCoefficient]);
 
   const changeStressMode = (mode: AutomaticValueMode) => {
     if (mode === "manual" && stressResolution.allowableStressMpa !== null) {
@@ -319,7 +341,7 @@ export function Api570PipingCalculator({ onBack, onNeedProject, notify, projects
     if (mode === "manual" && inspectionYears.yearsSincePreviousInspection !== null) setManualInspectionYears(String(inspectionYears.yearsSincePreviousInspection));
     setInspectionYearsMode(mode);
   };
-  const reset = () => { setRepairAdditions({});
+  const reset = () => { setRepairAdditions({}); setIntervalFindings(undefined);
     setUnitSystem("metric"); setFields(initialUnitFields()); setPipingCode("b31.3"); setBuildMonth(""); setPreviousInspectionMonth(""); setBuildYear("2006"); setPreviousInspectionYear("2021");
     setMaterialSpec(DEFAULT_API570_MATERIAL_SPEC); setGradeKey(DEFAULT_API570_MATERIAL_GRADE); setStressMode("auto");
     setServiceYearsMode("auto"); setInspectionYearsMode("auto"); setNominalPipeSizeIn("12"); setApi574ThicknessBasis("structural"); setStructuralMinimumMode("auto"); setMinimumMode("auto"); setManualServiceYears("20"); setManualInspectionYears("5");
@@ -427,6 +449,7 @@ export function Api570PipingCalculator({ onBack, onNeedProject, notify, projects
         </aside>
       </div>
       <RemainingLifeAdditions value={repairAdditions} onChange={setRepairAdditions} sources={[{ id: "piping", label: "API 570 Piping", originalThickness: baseInput.originalThicknessMm, minimumThickness: result.minimumThicknessUsedMm, longRate: baseInput.yearsInService > 0 ? result.longTermCorrosionRateMmPerYear : null, shortRate: baseInput.yearsSincePreviousInspection > 0 && baseInput.previousThicknessMm > 0 ? result.shortTermCorrosionRateMmPerYear : null, ready: result.ok }]} />
+      <Api570IntervalFindings value={intervalFindings} onChange={setIntervalFindings} context={intervalContext} engineInput={intervalEngineInput} asOf={{ year: currentYear, month: currentMonth }} />
     </div>
   );
 }
