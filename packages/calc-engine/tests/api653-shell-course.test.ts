@@ -228,3 +228,18 @@ test("rejects invalid base dependencies, missing intermediate heights, and unava
   assert.ok(result.issues.some((issue) => issue.code === "automatic-product-stress-unavailable"));
   assert.ok(result.issues.some((issue) => issue.code === "automatic-hydro-stress-unavailable"));
 });
+
+test("allowable shell stresses follow API 653 SI Table 4.1a", () => {
+  const rows = new Map(listApi653ShellMaterials().map((material) => [material.id, material]));
+  const expected: Record<string, [number, number, number, number]> = {
+    "A283-C": [163, 179, 180, 185], "A36": [172, 189, 189, 208], "A516-60": [176, 194, 194, 198],
+    "A516-70": [208, 229, 229, 234], "A573-70": [208, 229, 229, 252], "A537-Class 1": [208, 229, 229, 252],
+    "A537-Class 2": [236, 260, 260, 285], "A131-EH36": [210, 231, 231, 254], "A442-55": [163, 179, 179, 185],
+    "G40.21 38W": [176, 194, 194, 213], "G40.21 50WT g": [206, 227, 227, 249],
+  };
+  for (const [id, [sl, su, hl, hu]] of Object.entries(expected)) {
+    const row = rows.get(id);
+    assert.ok(row, id);
+    assert.deepEqual([row.productStressLowerMpa, row.productStressUpperMpa, row.hydroStressLowerMpa, row.hydroStressUpperMpa], [sl, su, hl, hu], id);
+  }
+});

@@ -38,8 +38,11 @@ export function calculateApi570FlangeHydroTest(input: Api570FlangeHydroTestInput
   const pressureRating38CBarUsed = rating38CMpa > 0 ? convertSIToUnit(rating38CMpa, "pressure", "Bar") : 0;
   const pressureRating100FPsiUsed = rating100FMpa > 0 ? convertSIToUnit(rating100FMpa, "pressure", "psi") : 0;
   const nominalPipeSizeInUsed = nominalPipeSizeMm > 0 ? convertSIToUnit(nominalPipeSizeMm, "length", "in") : 0;
-  const hydroTestPressureBar = pressureRating38CBarUsed > 0 ? Math.ceil(1.5 * pressureRating38CBarUsed) : 0;
-  const hydroTestPressurePsi = pressureRating100FPsiUsed > 0 ? Math.ceil((1.5 * pressureRating100FPsiUsed) / 25) * 25 : 0;
+  // Round up only real fractions: the MPa -> bar/psi conversion leaves tiny float residue
+  // (e.g. 6 bar -> 6.000000000000001), which must not push an exact value up a step.
+  const ceilClean = (value: number): number => Math.ceil(Number(value.toFixed(9)));
+  const hydroTestPressureBar = pressureRating38CBarUsed > 0 ? ceilClean(1.5 * pressureRating38CBarUsed) : 0;
+  const hydroTestPressurePsi = pressureRating100FPsiUsed > 0 ? ceilClean((1.5 * pressureRating100FPsiUsed) / 25) * 25 : 0;
   const minimumTestDurationSeconds = nominalPipeSizeInUsed > 0 && nominalPipeSizeInUsed <= 2
     ? 60
     : nominalPipeSizeInUsed > 2 && nominalPipeSizeInUsed <= 8 ? 120 : nominalPipeSizeInUsed > 8 ? 180 : 0;

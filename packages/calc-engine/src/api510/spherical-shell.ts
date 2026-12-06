@@ -43,7 +43,8 @@ export function calculateSphericalShell(input: CylindricalShellInputSI): Spheric
   const radiusMm = Number.isFinite(input.insideDiameterMm) ? input.insideDiameterMm / 2 : 0;
   let requiredThicknessMm = 0;
   if (pressureBasisValid) {
-    const denominator = (input.allowableStressMpa * input.jointEfficiency) - (0.6 * input.designPressureMpa);
+    // ASME VIII-1 UG-27(d): t = PR / (2SE - 0.2P)
+    const denominator = (2 * input.allowableStressMpa * input.jointEfficiency) - (0.2 * input.designPressureMpa);
     if (denominator > 0) requiredThicknessMm = (input.designPressureMpa * radiusMm) / denominator;
     else issues.push({ code: "spherical-denominator-not-positive", field: "calculation", severity: "error", message: "The spherical-shell required-thickness denominator must be greater than zero." });
   }
@@ -64,15 +65,18 @@ export function calculateSphericalShell(input: CylindricalShellInputSI): Spheric
 
   const mawpFromThickness = (thicknessMm: number): number => {
     if (!(pressureBasisValid && thicknessMm > 0 && radiusMm > 0)) return 0;
-    const denominator = radiusMm + (0.6 * thicknessMm);
-    const pressure = denominator > 0 ? (input.allowableStressMpa * input.jointEfficiency * thicknessMm) / denominator : 0;
+    // ASME VIII-1 UG-27(d): P = 2SEt / (R + 0.2t)
+    const denominator = radiusMm + (0.2 * thicknessMm);
+    const pressure = denominator > 0 ? (2 * input.allowableStressMpa * input.jointEfficiency * thicknessMm) / denominator : 0;
     return Number.isFinite(pressure) && pressure > 0 ? pressure : 0;
   };
   const governingMawpMpa = mawpFromThickness(actualThicknessMm);
   const projectedThicknessMm = actualThicknessMm > 0 ? Math.max(actualThicknessMm - (governingCorrosionRateMmPerYear * intervalYears), 0) : 0;
-  const futureMawpThicknessMm = projectedThicknessMm;
+  // API 510 7.3.3: MAWP for the next interval uses the measured thickness minus
+  // twice the estimated corrosion loss before the next inspection.
+  const futureMawpThicknessMm = actualThicknessMm > 0 ? Math.max(actualThicknessMm - (2 * governingCorrosionRateMmPerYear * intervalYears), 0) : 0;
 
-  issues.push({ code: "thin-sphere-scope-review", field: "calculation", severity: "warning", message: "The live-reference spherical-shell equation is active. Confirm geometry and equation applicability against the controlled engineering basis." });
+  issues.push({ code: "thin-sphere-scope-review", field: "calculation", severity: "warning", message: "ASME VIII-1 UG-27(d) spherical-shell equation is active. Confirm geometry and equation applicability against the controlled engineering basis." });
   issues.push({ code: "test-pressure-basis-review", field: "calculation", severity: "warning", message: "Displayed hydrostatic and pneumatic pressures are planning values; the construction code, edition, stress ratio, and component limits govern the test." });
   return {
     engineId: "api510.spherical-shell",

@@ -32,8 +32,8 @@ test("matches the captured legacy API 510 hemispherical-head result", () => {
   approximately(result.remainingLifeYears, 67.12822388878735);
   approximately(result.futureCorrosionAllowanceMm, 0.6999999999999993);
   approximately(result.remainingCorrosionAllowanceMm, 8.69795134443022);
-  approximately(result.futureMawpThicknessMm, 15.100000000000001);
-  approximately(result.futureMawpMpa, 3.531793982173835);
+  approximately(result.futureMawpThicknessMm, 14.400000000000002, 1e-9);
+  approximately(result.futureMawpMpa, 3.368538608806637, 1e-9);
 });
 
 test("blocks an invalid hemispherical radius basis", () => {
