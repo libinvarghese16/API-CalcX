@@ -1,4 +1,5 @@
 import type { RemainingLifeAdditionsState } from "./repair-life-state.ts";
+import type { Api570IntervalSelections } from "@api-calc-pro/calc-engine";
 import type {
   Api653AnnularPlateInputSI,
   Api653AnnularPlateResultSI,
@@ -190,6 +191,8 @@ export interface Api570PipingUnitFieldSnapshot {
 
 export interface Api570PipingInputSnapshot {
   repairAdditions?: RemainingLifeAdditionsState;
+  /** API 570 inspection interval findings selections (display only; no effect on calculations). */
+  intervalFindings?: Api570IntervalSelections;
   calculatorId: "piping";
   unitSystem: UnitSystem;
   fields: Record<Api570PipingUnitFieldId, Api570PipingUnitFieldSnapshot>;
