@@ -24,7 +24,7 @@ function approximately(actual: number, expected: number, tolerance = 1e-12): voi
   );
 }
 
-test("matches the cylindrical-shell equation chain with full-precision margins and a single future interval", () => {
+test("matches the cylindrical-shell equation chain with full-precision margins and the API 510 future-MAWP basis", () => {
   const result = calculateCylindricalShell(legacyGoldenInput);
 
   assert.equal(result.ok, true);
@@ -49,8 +49,10 @@ test("matches the cylindrical-shell equation chain with full-precision margins a
   approximately(result.hydrostaticTestPressureMpa, 2.3867159329555814);
   approximately(result.pneumaticTestPressureMpa, 2.0195288663470303);
   approximately(result.projectedThicknessMm, 15.100000000000001);
-  approximately(result.futureMawpThicknessMm, 15.100000000000001);
-  approximately(result.futureMawpMpa, 1.7553267397379742);
+  // API 510: future MAWP uses measured thickness minus twice the interval loss
+  // (15.80 - 2 x 0.14 x 5 = 14.40 mm). Hand check: 138 x 0.85 x 14.4 / (1000 + 0.6 x 14.4).
+  approximately(result.futureMawpThicknessMm, 14.4, 1e-9);
+  approximately(result.futureMawpMpa, 1.6746510152284264, 1e-9);
 });
 
 test("preserves a manually supplied minimum thickness", () => {
@@ -90,7 +92,7 @@ test("normalizes the future interval to the legacy 1-to-10-year range", () => {
   assert.equal(result.ok, true);
   assert.equal(result.intervalYears, 10);
   approximately(result.projectedThicknessMm, 14.4);
-  approximately(result.futureMawpThicknessMm, 14.4);
+  approximately(result.futureMawpThicknessMm, 13.0, 1e-9);
   assert.ok(result.issues.some((issue) => issue.code === "inspection-interval-normalized"));
 });
 
@@ -112,8 +114,8 @@ test("uses the long-term rate when it governs every related projection", () => {
   approximately(result.futureCorrosionAllowanceMm, 2.5);
   approximately(result.remainingCorrosionAllowanceMm, 0);
   approximately(result.projectedThicknessMm, 12.5);
-  approximately(result.futureMawpThicknessMm, 12.5);
-  approximately(result.futureMawpMpa, 1.4553349875930521);
+  approximately(result.futureMawpThicknessMm, 10.0, 1e-9);
+  approximately(result.futureMawpMpa, 1.166003976143141, 1e-9);
 });
 
 test("uses a manually shortened previous-inspection interval for the short-term rate", () => {
@@ -127,5 +129,14 @@ test("uses a manually shortened previous-inspection interval for the short-term 
   approximately(result.governingCorrosionRateMmPerYear, 0.35);
   approximately(result.remainingLifeYears, 8.32400589101621);
   approximately(result.projectedThicknessMm, 14.05);
-  approximately(result.futureMawpThicknessMm, 14.05);
+  approximately(result.futureMawpThicknessMm, 12.3, 1e-9);
+});
+
+test("floors the API 510 future-MAWP thickness at zero when twice the interval loss exceeds the wall", () => {
+  const result = calculateCylindricalShell({ ...legacyGoldenInput, previousThicknessMm: 17.8, actualThicknessMm: 15.8, yearsSincePreviousInspection: 1 });
+
+  approximately(result.governingCorrosionRateMmPerYear, 2.0);
+  approximately(result.projectedThicknessMm, 5.8, 1e-9);
+  assert.equal(result.futureMawpThicknessMm, 0);
+  assert.equal(result.futureMawpMpa, 0);
 });

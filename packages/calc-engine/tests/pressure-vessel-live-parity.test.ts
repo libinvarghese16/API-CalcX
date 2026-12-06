@@ -25,7 +25,8 @@ const liveReferenceInput = {
 };
 
 const cases = [
-  { name: "cylindrical shell", result: calculateCylindricalShell(liveReferenceInput), required: "13.75", mawp: "3.117", futureMawp: "3.003", life: "66.24" },
+  // Cylindrical shell intentionally departs from the deployed future-MAWP route: API 510 basis 27 - 2 x 1.00 = 25.00 mm.
+  { name: "cylindrical shell", result: calculateCylindricalShell(liveReferenceInput), required: "13.75", mawp: "3.117", futureMawp: "2.889", futureMawpThickness: "25.00", life: "66.24" },
   { name: "spherical shell", result: calculateSphericalShell(liveReferenceInput), required: "13.75", mawp: "3.117", futureMawp: "3.003", life: "66.25" },
   { name: "ellipsoidal head", result: calculateEllipsoidalHead(liveReferenceInput), required: "13.66", mawp: "3.159", futureMawp: "3.042", life: "66.70" },
   { name: "torispherical head", result: calculateTorisphericalHead({ ...liveReferenceInput, crownRadiusMm: 2000 }), required: "24.18", mawp: "1.787", futureMawp: "1.721", life: "14.10" },
@@ -45,7 +46,7 @@ for (const liveCase of cases) {
     assert.equal(result.projectedThicknessMm.toFixed(2), "26.00");
     assert.equal(result.futureCorrosionAllowanceMm.toFixed(2), "1.00");
     assert.equal(result.remainingCorrosionAllowanceMm.toFixed(2), (result.corrosionAllowanceMm - 1).toFixed(2));
-    assert.equal(result.futureMawpThicknessMm.toFixed(2), "26.00");
+    assert.equal(result.futureMawpThicknessMm.toFixed(2), "futureMawpThickness" in liveCase ? liveCase.futureMawpThickness : "26.00");
     assert.equal(result.futureMawpMpa.toFixed(3), liveCase.futureMawp);
     assert.equal(result.remainingLifeYears.toFixed(2), liveCase.life);
     assert.equal(result.longTermCorrosionRateMmPerYear.toFixed(3), "0.150");

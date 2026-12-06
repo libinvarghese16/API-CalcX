@@ -214,7 +214,12 @@ export function calculateCylindricalShell(input: CylindricalShellInputSI): Cylin
   const projectedThicknessMm = actualThicknessMm > 0
     ? Math.max(actualThicknessMm - (governingCorrosionRateMmPerYear * intervalYears), 0)
     : 0;
-  const futureMawpThicknessMm = projectedThicknessMm;
+  // API 510 MAWP basis for the next interval: the measured thickness minus
+  // twice the estimated corrosion loss before the next inspection.
+  // The projected thickness above stays at a single interval of loss.
+  const futureMawpThicknessMm = actualThicknessMm > 0
+    ? Math.max(actualThicknessMm - (2 * governingCorrosionRateMmPerYear * intervalYears), 0)
+    : 0;
   const mawpFuture = pressureBasisValid
     ? mawpFromThickness(futureMawpThicknessMm, insideRadiusMm, allowableStressMpa, jointEfficiency)
     : { circumferential: 0, longitudinal: 0, governing: 0, governingCase: "none" as const };
