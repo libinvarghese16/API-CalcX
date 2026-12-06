@@ -248,10 +248,11 @@ export function evaluateApi510InspectionInterval(context: Api510IntervalContext,
       if (remainingLifeYears !== null && remainingLifeYears < 4 && selections.applyShortLifeException) { internal = Math.min(remainingLifeYears, 2); governingTerm = "short-life-exception"; }
     }
   } else if (basis === "projected-mawp") {
-    if (mawpAt && rate > 0) {
+    if (mawpAt) {
+      // With a zero rate the projected MAWP equals today's MAWP: 10 yr if it passes, no interval if it does not.
       const solved = solveApi510ProjectedMawpInterval(context.actualThicknessMm, rate, requiredMpa, mawpAt);
       internal = solved ?? 0;
-      governingTerm = "projected-mawp";
+      governingTerm = rate > 0 || solved === null ? "projected-mawp" : "no-rate-ten-year";
     } else {
       internal = 10;
       governingTerm = rate > 0 ? "projected-mawp" : "no-rate-ten-year";
@@ -263,11 +264,12 @@ export function evaluateApi510InspectionInterval(context: Api510IntervalContext,
     else if (remainingLifeYears / 2 < 10) { internal = remainingLifeYears / 2; governingTerm = remainingLifeYears < 4 ? "half-life-short" : "half-life"; }
     else { internal = 10; governingTerm = "ten-year"; }
   }
-  if (internal !== null && selections.newServiceUncertainRate && basis !== "ep") { internal = Math.min(internal, 0.5); governingTerm = "new-service"; }
+  // 7.1.2: the 6-month check is an on-stream wall-loss measurement — it shortens the thickness interval only.
+  const newServiceThickness = internal !== null && selections.newServiceUncertainRate && basis !== "ep";
   if (state === "acceptable" && remainingLifeYears !== null && remainingLifeYears < 4) state = "short-life";
   if (state === "acceptable" && selections.noCredibleInternalDamage && basis === "conventional") state = "exempt-internal";
 
-  const thicknessInterval = internal;
+  const thicknessInterval = newServiceThickness ? Math.min(internal ?? 0.5, 0.5) : internal;
   const external = state === "rbi" ? 10 : internal === null ? null : basis === "ep" ? internal : Math.min(5, internal);
   const prdIntervalYears = selections.prdService === "none" ? null : selections.prdService === "clean" ? 10 : 5;
   const maxSimplifiedDeferralMonths = internal === null || internal <= 0 ? null : Math.min(internal * 12 * 0.1, 6);
@@ -295,8 +297,9 @@ export function evaluateApi510InspectionInterval(context: Api510IntervalContext,
       const epRule = governingTerm === "ep-lower" ? "Lower risk: min(¾ RL, 15)" : governingTerm === "ep-air-receiver" ? "Air receiver: at least every 5 yr" : governingTerm === "ep-portable" ? "Portable well-test vessel: once per 3 yr of use" : "Higher risk: min(½ RL, 10)";
       derivation.push({ label: "E&P inspection interval", rule: epRule, value: `${fmt(internal)} yr`, clause: governingTerm === "ep-air-receiver" ? "9.2.6(c)" : governingTerm === "ep-portable" ? "9.2.6(d)" : "9.2.5.3", governing: true });
     }
-    if (selections.newServiceUncertainRate && basis !== "ep") derivation.push({ label: "New service, uncertain rate", rule: "First wall-loss check after 6 months", value: "0.5 yr", clause: "7.1.2", governing: true });
-    derivation.push({ label: "Internal / on-stream and thickness", rule: "Governing limit", value: `${fmt(internal)} yr`, clause: basis === "ep" ? "9.2.5" : "6.5.1.1 · 6.5.1.2", governing: true });
+    derivation.push({ label: "Internal / on-stream", rule: "Governing limit", value: `${fmt(internal)} yr`, clause: basis === "ep" ? "9.2.5" : "6.5.1.1", governing: true });
+    if (newServiceThickness) derivation.push({ label: "Thickness (new service, uncertain rate)", rule: "On-stream wall-loss check after 6 months", value: "0.5 yr", clause: "7.1.2", governing: true });
+    else derivation.push({ label: "Thickness measurement", rule: "Same limit as internal / on-stream", value: `${fmt(internal)} yr`, clause: basis === "ep" ? "9.2.5" : "6.5.1.2" });
     derivation.push({ label: "External visual", rule: basis === "ep" ? "With each on-stream / internal inspection" : `min(5, internal) = min(5, ${fmt(internal)})`, value: `${fmt(external ?? 0)} yr`, clause: basis === "ep" ? "9.2.5.3(b)(2), (c)(1)" : "6.4.1" });
   }
 

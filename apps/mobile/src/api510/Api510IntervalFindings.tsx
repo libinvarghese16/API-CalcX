@@ -78,7 +78,7 @@ function ReferenceBlockView({ block }: { block: Api510ReferenceBlock }) {
 function derivationAlertFor(evaluation: Api510IntervalEvaluation): string | null {
   if (evaluation.mawpCheck && !evaluation.mawpCheck.ok) return "Projected MAWP falls below the required value at this interval";
   if (evaluation.governingTerm === "projected-mawp" && (evaluation.internalIntervalYears ?? 0) <= 0) return "No interval satisfies the projected MAWP";
-  if (evaluation.governingTerm === "new-service") return "New service — 6-month first check governs";
+  if (evaluation.thicknessIntervalYears !== null && evaluation.thicknessIntervalYears <= 0.5 && evaluation.internalIntervalYears !== null && evaluation.internalIntervalYears > 0.5) return "New service — 6-month thickness check";
   if (evaluation.governingTerm === "short-life-exception" || evaluation.governingTerm === "half-life-short") return "Remaining life under 4 years governs the interval";
   if (evaluation.mawpCheck?.borderline) return "Projected MAWP is just at the required value";
   return null;

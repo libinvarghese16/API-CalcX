@@ -16,12 +16,13 @@ const STATE_COPY: Record<Api653IntervalEvaluation["state"], { title: string; ton
   "below-minimum": { title: "At or below minimum thickness", tone: "is-stop", text: "No interval is set. Repair, replace or evaluate before continued service." },
   acceptable: { title: "Acceptable — continue in service", tone: "is-valid", text: "Intervals set by API 653 Section 6." },
   "acceptable-review": { title: "Acceptable — review items", tone: "is-manual", text: "Intervals set by API 653 Section 6. Review the flagged findings." },
+  "action-required": { title: "Action required", tone: "is-stop", text: "A stop finding applies to this selection. Open the code findings below." },
   rbi: { title: "Internal interval set by RBI", tone: "", text: "Use the API RP 580 RBI date; review the RBI at least every 10 years." },
 };
 
 const GOVERNING_COPY: Record<Api653IntervalEvaluation["internalGoverning"], string> = {
   "rca-4n": "RCA/4N governs", "five-year": "5-year maximum", "rca-2n": "RCA/2N governs", "fifteen-year": "15-year maximum", "rate-unknown": "Rate unknown — 5 yr",
-  "initial-table-6-1": "Table 6.1 — 10 yr + credits", "initial-cap": "Initial cap (20 / 30 yr)", "bottom-life": "MRT limit (bottom life)", "subsequent-cap": "Maximum (20 / 30 yr)", rbi: "RBI", none: "—",
+  "initial-table-6-1": "Table 6.1 — 10 yr + credits", "initial-cap": "Initial cap (20 / 30 yr)", "initial-bottom-life": "Measured bottom life", "critical-zone": "Critical zone (4.4.5.4)", "bottom-life": "MRT limit (bottom life)", "subsequent-cap": "Maximum (20 / 30 yr)", rbi: "RBI", none: "—",
 };
 
 function severityIcon(severity: Api653FindingSeverity) {
@@ -63,7 +64,11 @@ function Check({ checked, onChange, children }: { checked: boolean; onChange: (v
 }
 
 function derivationAlertFor(evaluation: Api653IntervalEvaluation): string | null {
-  if (evaluation.projectedMrtMm !== null && evaluation.findings.some((f) => f.id === "initial-vs-life")) return "Measured bottom life is shorter than the Table 6.1 interval";
+  if (evaluation.findings.some((f) => f.id === "mrt-below")) return "Projected MRT falls below the minimum at this interval";
+  if (evaluation.findings.some((f) => f.id === "critical-zone-below")) return "Critical zone is at or below its minimum";
+  if (evaluation.internalGoverning === "critical-zone") return "Critical zone governs the internal interval";
+  if (evaluation.findings.some((f) => f.id === "initial-not-applicable")) return "Initial interval does not fit a tank with inspection history";
+  if (evaluation.internalGoverning === "initial-bottom-life") return "Measured bottom life governs over Table 6.1";
   if (evaluation.externalGoverning === "rca-4n" && (evaluation.externalIntervalYears ?? 5) < 2) return "Shell RCA/4N gives an external interval under 2 years";
   if (evaluation.internalGoverning === "bottom-life" && (evaluation.internalIntervalYears ?? 99) < 5) return "Bottom life governs the internal interval (under 5 years)";
   if (evaluation.utGoverning === "rate-unknown") return "Shell corrosion rate unknown — 5-year limits apply";
@@ -113,7 +118,7 @@ export function Api653IntervalFindings({ value, onChange, context, asOf }: {
               <label className="field"><span>Internal inspection</span><select className="select-control native-select" aria-label="Internal inspection stage" value={selections.internalStage} onChange={(event) => update({ internalStage: event.target.value as Api653IntervalSelections["internalStage"] })}><option value="subsequent">Subsequent — measured corrosion rate</option><option value="initial">Initial — new tank or new bottom</option></select><small>{selections.internalStage === "initial" ? "10 years plus Table 6.1 credits." : "Interval to the MRT limit (4.4.5.1)."}</small></label>
               <label className="field"><span>Release prevention barrier</span><select className="select-control native-select" aria-label="Release prevention barrier" value={selections.releasePreventionBarrier ? "yes" : "no"} onChange={(event) => update({ releasePreventionBarrier: event.target.value === "yes" })}><option value="no">No RPB — 20-year maximum</option><option value="yes">RPB (API 650 Annex I) — 30-year maximum</option></select><small>Sets the internal interval cap.</small></label>
               <label className="field"><span>Bottom lining</span><select className="select-control native-select" aria-label="Bottom lining" value={selections.lining} onChange={(event) => update({ lining: event.target.value as Api653BottomLining })}><option value="none">None</option><option value="thin-film">Thin-film / unreinforced thick-film (+2 yr)</option><option value="reinforced">Thick-film reinforced (+5 yr)</option></select><small>Table 6.1 credit when installed per API RP 652.</small></label>
-              {selections.internalStage === "initial" && selections.basis === "conventional" && <>
+              {selections.internalStage === "initial" && selections.basis === "conventional" && selections.thicknessCredit && <>
                 <label className="field"><span>Initial bottom thickness</span><div className="number-control"><input aria-label="Initial bottom thickness (mm)" type="number" inputMode="decimal" step="any" placeholder={formatDisplayNumber(context.originalThicknessMm)} value={selections.initialBottomThicknessMm} onChange={(event) => update({ initialBottomThicknessMm: event.target.value })} /><b>mm</b></div><small>Blank uses the original thickness above. Credit above 6.0 mm.</small></label>
                 <label className="field"><span>Credit corrosion rate</span><div className="number-control"><input aria-label="Credit corrosion rate (mm/yr)" type="number" inputMode="decimal" step="any" placeholder="0.375" value={selections.creditRateMmPerYear} onChange={(event) => update({ creditRateMmPerYear: event.target.value })} /><b>mm/yr</b></div><small>Default 0.375 mm/yr, or a similar-service rate (Annex H).</small></label>
               </>}
@@ -124,6 +129,7 @@ export function Api653IntervalFindings({ value, onChange, context, asOf }: {
           <div className="interval-options">
             {isBottom && <>
               <Check checked={selections.cathodicProtection} onChange={(v) => update({ cathodicProtection: v })}>Soil-side cathodic protection per API RP 651 (Table 6.1 iii · 6.3.4)</Check>
+              {selections.internalStage === "initial" && selections.basis === "conventional" && <Check checked={selections.thicknessCredit} onChange={(v) => update({ thicknessCredit: v })}>Initial bottom thicker than 6.0 mm — thickness credit (Table 6.1 v)</Check>}
               <Check checked={selections.stainlessBottom} onChange={(v) => update({ stainlessBottom: v })}>Stainless bottom (Annex SC with S or X), low-risk environments (Table 6.1 vi)</Check>
               <Check checked={selections.newBottomWithHistory} onChange={(v) => update({ newBottomWithHistory: v })}>New bottom using previous-bottom data — subsequent rules (6.4.2.1 a–d)</Check>
               {selections.basis === "rbi" && <Check checked={selections.productExemptFromCap} onChange={(v) => update({ productExemptFromCap: v })}>Viscous product solidifying below 43 °C, or non-hazardous product (6.4.2.1.2)</Check>}
