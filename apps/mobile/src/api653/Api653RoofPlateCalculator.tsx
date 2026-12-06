@@ -2,6 +2,9 @@ import { DecimalNumberInput } from "../components/DecimalNumberInput.tsx";
 import { RemainingLifeAdditions } from "../components/RemainingLifeAdditions.tsx";
 import type { RemainingLifeAdditionsState } from "../components/RemainingLifeAdditions.tsx";
 import { MonthYearField, useCurrentMonth, serviceDateHelp } from "../components/MonthYearField.tsx";
+import { Api653IntervalFindings } from "./Api653IntervalFindings.tsx";
+import { normalizeApi653IntervalSelections } from "@api-calc-pro/calc-engine";
+import type { Api653IntervalContext, Api653IntervalSelections } from "@api-calc-pro/calc-engine";
 import { useMemo, useState } from "react";
 import {
   calculateApi653RoofPlate,
@@ -78,6 +81,7 @@ export function Api653RoofPlateCalculator({ onBack, projects, initialCalculation
   const savedState = (initialCalculation?.inputs.formState ?? {}) as Partial<{ unitSystem: UnitSystem; buildYear: string; buildMonth: string; previousInspectionMonth: string; previousInspectionYear: string; serviceYearsMode: AutomaticValueMode; inspectionYearsMode: AutomaticValueMode; manualServiceYears: string; manualInspectionYears: string; roofType: Api653RoofPlateInputSI["roofType"]; minimumThicknessBasis: Api653RoofPlateInputSI["minimumThicknessBasis"]; areaAverageConfirmed: boolean; holesPresent: boolean; fields: RoofFields }>;
   const [repairAdditions, setRepairAdditions] = useState<RemainingLifeAdditionsState>(() => (initialCalculation?.inputs.formState?.repairAdditions as RemainingLifeAdditionsState | undefined) ?? {});
   const [unitSystem, setUnitSystem] = useState<UnitSystem>(savedState.unitSystem ?? "metric");
+  const [intervalFindings, setIntervalFindings] = useState<Api653IntervalSelections | undefined>(() => normalizeApi653IntervalSelections(initialCalculation?.inputs.formState?.intervalFindings));
   const { currentYear, currentMonth } = useCurrentMonth();
   const [buildMonth, setBuildMonth] = useState(savedState.buildMonth ?? "");
   const [previousInspectionMonth, setPreviousInspectionMonth] = useState(savedState.previousInspectionMonth ?? "");
@@ -112,6 +116,16 @@ export function Api653RoofPlateCalculator({ onBack, projects, initialCalculation
   }), [areaAverageConfirmed, fields, holesPresent, minimumThicknessBasis, roofType, yearsInService, yearsSincePreviousInspection]);
   const result = useMemo(() => calculateApi653RoofPlate(input), [input, recalculationRevision]);
   const error = result.issues.find((issue) => issue.severity === "error");
+  // Read-only view of the roof result for the API 653 interval findings section.
+  const intervalContext = useMemo<Api653IntervalContext>(() => ({
+    ok: result.ok, component: "roof", componentLabel: "Roof plate", governingLabel: "roof plate",
+    actualThicknessMm: result.actualThicknessMmUsed, minimumThicknessMm: result.minimumThicknessMmUsed,
+    originalThicknessMm: result.originalThicknessMmUsed, previousThicknessMm: result.previousThicknessMmUsed,
+    remainingLifeYears: result.remainingLifeOpenEnded ? Number.POSITIVE_INFINITY : result.remainingLifeYears,
+    governingRateMmPerYear: result.governingCorrosionRateMmPerYear,
+    longTermRateMmPerYear: result.longTermCorrosionRateMmPerYear, shortTermRateMmPerYear: result.shortTermCorrosionRateMmPerYear,
+    longRateAvailable: input.yearsInService > 0, shortRateAvailable: input.yearsSincePreviousInspection > 0 && input.previousThicknessMm > 0,
+  }), [input, result]);
   const warning = result.issues.find((issue) => issue.severity === "warning");
   const manualOverrideActive = serviceYearsMode === "manual" || inspectionYearsMode === "manual";
   const lengthUnit = unitSymbol(defaultUnitForSystem("length", unitSystem));
@@ -130,12 +144,12 @@ export function Api653RoofPlateCalculator({ onBack, projects, initialCalculation
   };
   const changeServiceMode = (mode: AutomaticValueMode) => { if (mode === "manual" && serviceYears.yearsInService !== null) setManualServiceYears(String(serviceYears.yearsInService)); setServiceYearsMode(mode); };
   const changeInspectionMode = (mode: AutomaticValueMode) => { if (mode === "manual" && inspectionYears.yearsSincePreviousInspection !== null) setManualInspectionYears(String(inspectionYears.yearsSincePreviousInspection)); setInspectionYearsMode(mode); };
-  const reset = () => { setRepairAdditions({});
+  const reset = () => { setRepairAdditions({}); setIntervalFindings(undefined);
     setUnitSystem("metric"); setBuildMonth(""); setPreviousInspectionMonth(""); setBuildYear("2006"); setPreviousInspectionYear("2021"); setServiceYearsMode("auto"); setInspectionYearsMode("auto"); setManualServiceYears("20"); setManualInspectionYears("5"); setRoofType("supported-cone"); setMinimumThicknessBasis("api653-2.2mm-area-average"); setAreaAverageConfirmed(true); setHolesPresent(false);
     setFields({ originalThickness: { value: "6", unit: "mm", quantity: "length" }, previousThickness: { value: "5.5", unit: "mm", quantity: "length" }, actualThickness: { value: "5", unit: "mm", quantity: "length" }, minimumThickness: { value: "2.2", unit: "mm", quantity: "length" } });
   };
 
-  const inputSnapshot = useMemo<Api653InputSnapshot>(() => ({ calculatorId: "roof-plate", unitSystem, formState: { repairAdditions, unitSystem, buildYear, buildMonth, previousInspectionMonth, previousInspectionYear, serviceYearsMode, inspectionYearsMode, manualServiceYears, manualInspectionYears, roofType, minimumThicknessBasis, areaAverageConfirmed, holesPresent, fields }, engineInput: input }), [repairAdditions, areaAverageConfirmed, buildYear, buildMonth, previousInspectionMonth, fields, holesPresent, input, inspectionYearsMode, manualInspectionYears, manualServiceYears, minimumThicknessBasis, previousInspectionYear, roofType, serviceYearsMode, unitSystem]);
+  const inputSnapshot = useMemo<Api653InputSnapshot>(() => ({ calculatorId: "roof-plate", unitSystem, formState: { repairAdditions, intervalFindings, unitSystem, buildYear, buildMonth, previousInspectionMonth, previousInspectionYear, serviceYearsMode, inspectionYearsMode, manualServiceYears, manualInspectionYears, roofType, minimumThicknessBasis, areaAverageConfirmed, holesPresent, fields }, engineInput: input }), [repairAdditions, intervalFindings, areaAverageConfirmed, buildYear, buildMonth, previousInspectionMonth, fields, holesPresent, input, inspectionYearsMode, manualInspectionYears, manualServiceYears, minimumThicknessBasis, previousInspectionYear, roofType, serviceYearsMode, unitSystem]);
   const reportDefinition: Api653WorkflowReportDefinition = {
     reportKind: "Roof plate calculation report",
     basisTitle: "Roof and minimum-thickness basis",
@@ -194,5 +208,6 @@ export function Api653RoofPlateCalculator({ onBack, projects, initialCalculation
       <section className="trace-card"><p className="eyebrow">Supporting results</p><h3>Calculation details</h3><div><span>Years in service</span><strong>{formatDisplayNumber(result.yearsInServiceUsed)}</strong></div><div><span>Years since previous</span><strong>{formatDisplayNumber(result.yearsSincePreviousInspectionUsed)}</strong></div><div><span>Long-term metal loss</span><strong>{formatLength(result.longTermMetalLossMm)} {lengthUnit}</strong></div><div><span>Governing corrosion rate</span><strong>{formatRate(result.governingCorrosionRateMmPerYear)} {rateUnit}</strong></div><div><span>Minimum thickness used</span><strong>{formatLength(result.minimumThicknessMmUsed)} {lengthUnit}</strong></div><div><span>Remaining-life display</span><strong>{lifeTrace}</strong></div><div><span>Manual period overrides</span><strong>{manualOverrideActive ? "Active" : "None"}</strong></div></section>
     </aside></div>
     <RemainingLifeAdditions value={repairAdditions} onChange={setRepairAdditions} sources={[{ id: "roof", label: "API 653 roof plate", originalThickness: result.originalThicknessMmUsed, minimumThickness: result.minimumThicknessMmUsed, longRate: input.yearsInService > 0 ? result.longTermCorrosionRateMmPerYear : null, shortRate: input.yearsSincePreviousInspection > 0 && input.previousThicknessMm > 0 ? result.shortTermCorrosionRateMmPerYear : null, ready: result.ok }]} />
+    <Api653IntervalFindings value={intervalFindings} onChange={setIntervalFindings} context={intervalContext} asOf={{ year: currentYear, month: currentMonth }} />
   </div>;
 }
