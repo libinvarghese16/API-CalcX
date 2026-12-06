@@ -250,8 +250,12 @@ function api510Spec(component: PressureVesselComponent): CalculatorExcelSpec<Api
         ...corrosionColumns(u),
         { key: "mawp", header: "MAWP from t act", equation: g.mawpEquation, unit: u.pressure, group: "result", width: 16, numFmt: P2,
           formula: (r) => mawpAt(r, `MAX(N(${r("tact")}),0)`) },
-        { key: "mawpFuture", header: "Future MAWP", equation: "at projected thickness", unit: u.pressure, group: "result", width: 13, numFmt: P2,
-          formula: (r) => mawpAt(r, r("tproj")) },
+        // Cylindrical shell follows API 510: measured thickness minus twice the interval loss (matches the engine).
+        component === "cylindrical"
+          ? { key: "mawpFuture", header: "Future MAWP", equation: "at t act − 2 × Cr × interval", unit: u.pressure, group: "result", width: 13, numFmt: P2,
+            formula: (r) => mawpAt(r, `IF(MAX(N(${r("tact")}),0)>0,MAX(MAX(N(${r("tact")}),0)-2*${r("crGov")}*${r("intervalUsed")},0),0)`) }
+          : { key: "mawpFuture", header: "Future MAWP", equation: "at projected thickness", unit: u.pressure, group: "result", width: 13, numFmt: P2,
+            formula: (r) => mawpAt(r, r("tproj")) },
         { key: "hydro", header: "Hydrostatic test pressure", equation: "1.3 × MAWP", unit: u.pressure, group: "result", width: 13, numFmt: P2,
           formula: (r) => `IF(${r("mawp")}>0,1.3*${r("mawp")},0)` },
         { key: "pneumatic", header: "Pneumatic test pressure", equation: "1.1 × MAWP", unit: u.pressure, group: "result", width: 13, numFmt: P2,
