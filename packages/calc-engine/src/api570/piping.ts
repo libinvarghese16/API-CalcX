@@ -319,7 +319,9 @@ export function calculateApi570Piping(input: Api570PipingInputSI): Api570PipingR
   const remainingCorrosionAllowanceMm = Math.max(corrosionAllowanceMm - futureCorrosionAllowanceMm, 0);
   const remainingLifeYears = governingCorrosionRateMmPerYear > 0 ? corrosionAllowanceMm / governingCorrosionRateMmPerYear : 0;
   const projectedThicknessMm = actualThicknessMm > 0 ? Math.max(actualThicknessMm - (governingCorrosionRateMmPerYear * intervalYears), 0) : 0;
-  const futureMawpThicknessMm = projectedThicknessMm;
+  // API 570 7.5: when the MAWP is recalculated, use the actual thickness minus twice the
+  // estimated corrosion loss before the next inspection. The projected thickness stays at one interval.
+  const futureMawpThicknessMm = actualThicknessMm > 0 ? Math.max(actualThicknessMm - (2 * governingCorrosionRateMmPerYear * intervalYears), 0) : 0;
   const mawpValues = { D, S, E, W, Y, F, T, Mf, Hf };
   const governingMawpMpa = pressureBasisValid ? mawpFromThickness(definition.calculationMode, actualThicknessMm, definition.usesAllowance, allowance, mawpValues) : 0;
   const futureMawpMpa = pressureBasisValid ? mawpFromThickness(definition.calculationMode, futureMawpThicknessMm, definition.usesAllowance, allowance, mawpValues) : 0;

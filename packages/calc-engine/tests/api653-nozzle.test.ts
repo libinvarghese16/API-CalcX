@@ -70,7 +70,7 @@ test("preserves next-lower and lowest-row NPS fallback rules", () => {
   assert.equal(nextLower.valueMm, 1.27);
   assert.equal(nextLower.lookupSizeIn, "1");
   assert.equal(nextLower.usedNextLowerValue, true);
-  assert.match(nextLower.message, /next-lower NPS 1/);
+  assert.match(nextLower.message, /larger of the neighbouring NPS 1 and NPS 1 1\/2 values/);
   assert.equal(lowest.valueMm, 1.27);
   assert.equal(lowest.lookupSizeIn, "1/2");
   assert.equal(lowest.usedLowestValue, true);
@@ -177,4 +177,18 @@ test("reproduces the golden result from equivalent Fahrenheit and inch entries",
 
   assert.equal(result.nozzles[0]?.automaticMinimumThicknessMm, 2.41);
   approximately(result.nozzles[0]?.remainingLifeYears ?? null, 65.9, 1e-10);
+});
+
+test("unlisted NPS uses the larger neighbouring API 574 Annex D value", () => {
+  // D.2b class 300: NPS 20 = 5.33, NPS 24 = 6.22 -> NPS 22 uses 6.22
+  const nps22 = selectApi653NozzleMinimumThickness({ material: "carbon steel", operatingTemperatureC: 100, pressureClass: "300", nominalPipeSizeIn: "22" });
+  assert.equal(nps22.valueMm, 6.22);
+  assert.equal(nps22.lookupSizeIn, "24");
+  // D.2b class 150: NPS 4 = 1.52, NPS 6 = 1.27 -> NPS 5 keeps 1.52 (values do not always rise with size)
+  const nps5 = selectApi653NozzleMinimumThickness({ material: "carbon steel", operatingTemperatureC: 100, pressureClass: "150", nominalPipeSizeIn: "5" });
+  assert.equal(nps5.valueMm, 1.52);
+  assert.equal(nps5.lookupSizeIn, "4");
+  // D.2b class 300: NPS 2 = 1.40, NPS 3 = 2.41 -> NPS 2 1/2 uses 2.41
+  const nps25 = selectApi653NozzleMinimumThickness({ material: "carbon steel", operatingTemperatureC: 100, pressureClass: "300", nominalPipeSizeIn: "2 1/2" });
+  assert.equal(nps25.valueMm, 2.41);
 });

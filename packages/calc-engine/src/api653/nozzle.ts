@@ -134,13 +134,20 @@ export function selectApi653NozzleMinimumThickness(input: Pick<Api653NozzleAsses
   const lowest = lookupSizes[0]!;
   const exact = lookupSizes.find((size) => Math.abs(npsNumber(size) - selectedNumber) < 1e-9);
   const lower = [...lookupSizes].reverse().find((size) => npsNumber(size) <= selectedNumber);
-  const lookupSize = exact ?? lower ?? lowest;
+  const upper = lookupSizes.find((size) => npsNumber(size) >= selectedNumber);
   const usedLowestValue = selectedNumber < npsNumber(lowest);
   const usedNextLowerValue = !exact && !usedLowestValue;
+  // API 574 Annex D gives no rule for sizes between listed NPS values. Use the larger of the two
+  // neighbouring values (conservative); values do not always rise with size. A blank lower cell stays unavailable.
+  const cell = (size: string | undefined) => (size === undefined ? null : table.values[size]?.[input.pressureClass] ?? null);
+  const lowerValue = cell(lower);
+  const upperValue = cell(upper);
+  const bracketSize = usedNextLowerValue && upper !== undefined && lowerValue !== null && upperValue !== null && upperValue > lowerValue ? upper : lower;
+  const lookupSize = exact ?? (usedNextLowerValue ? bracketSize : undefined) ?? lower ?? lowest;
   const value = table.values[lookupSize]?.[input.pressureClass];
   const fallback = usedLowestValue
     ? ` NPS ${input.nominalPipeSizeIn} is below the listed range, so the lowest listed NPS ${lookupSize} value is used.`
-    : usedNextLowerValue ? ` NPS ${input.nominalPipeSizeIn} is not listed, so the next-lower NPS ${lookupSize} value is used.` : "";
+    : usedNextLowerValue ? ` NPS ${input.nominalPipeSizeIn} is not listed, so the larger of the neighbouring NPS ${lower ?? "-"} and NPS ${upper ?? "-"} values (NPS ${lookupSize}) is used.` : "";
   const basis = `${table.tableId} (${table.tableTemperatureLabel}) for ${materialLabel}, pressure class ${input.pressureClass}.${fallback}`;
   if (value === null || value === undefined) return { ...unavailable(`${basis} The selected table cell has no value.`, table), lookupSizeIn: lookupSize, usedLowestValue, usedNextLowerValue };
   return {
