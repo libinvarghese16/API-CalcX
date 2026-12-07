@@ -413,7 +413,9 @@ export const flangeHydroTestSpec: CalculatorExcelSpec<Api570FlangeHydroTestInput
     const { result } = entry;
     return {
       ...idValues(entry, index),
-      bar: result.pressureRating38CBarUsed || null, psi: result.pressureRating100FPsiUsed || null, nps: result.nominalPipeSizeInUsed || null,
+      // Write clean ratings (unit-conversion residue removed) so Excel ROUNDUP matches the app.
+      bar: result.pressureRating38CBarUsed ? Number(result.pressureRating38CBarUsed.toFixed(9)) : null,
+      psi: result.pressureRating100FPsiUsed ? Number(result.pressureRating100FPsiUsed.toFixed(9)) : null, nps: result.nominalPipeSizeInUsed || null,
       testBar: result.hydroTestPressureBar, testPsi: result.hydroTestPressurePsi, duration: result.minimumTestDurationSeconds,
     };
   },

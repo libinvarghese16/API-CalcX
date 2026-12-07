@@ -21,20 +21,20 @@ function approximately(actual: number, expected: number, tolerance = 1e-12): voi
   assert.ok(Math.abs(actual - expected) <= tolerance, `expected ${actual} to be close to ${expected}`);
 }
 
-test("matches the captured legacy API 510 conical-head result", () => {
+test("conical head: UG-32(g) with D = OD - 2t (input is outside diameter)", () => {
   const result = calculateConicalHead(goldenInput);
 
   assert.equal(result.ok, true);
   assert.ok(result.issues.some((issue) => issue.code === "test-pressure-basis-review" && issue.severity === "warning"));
   assert.equal(result.engineId, "api510.conical-head");
-  approximately(result.requiredThicknessMm, 14.88016157705221);
-  approximately(result.governingMawpMpa, 1.5919695776569007);
-  approximately(result.minimumThicknessUsedMm, 14.88);
-  approximately(result.remainingLifeYears, 6.571428571428578);
+  approximately(result.requiredThicknessMm, 14.66198881445223, 1e-9);
+  approximately(result.governingMawpMpa, 1.6173150712871902, 1e-9);
+  approximately(result.minimumThicknessUsedMm, 14.66, 1e-9);
+  approximately(result.remainingLifeYears, 8.142857142857157, 1e-9);
   approximately(result.futureCorrosionAllowanceMm, 0.6999999999999993);
-  approximately(result.remainingCorrosionAllowanceMm, 0.22000000000000064);
+  approximately(result.remainingCorrosionAllowanceMm, 0.4400000000000013, 1e-9);
   approximately(result.futureMawpThicknessMm, 14.400000000000002, 1e-9);
-  approximately(result.futureMawpMpa, 1.4519566234262382, 1e-9);
+  approximately(result.futureMawpMpa, 1.4730104394286905, 1e-9);
 });
 
 test("blocks a conical half-apex angle at or beyond 90 degrees", () => {
