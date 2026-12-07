@@ -135,9 +135,9 @@ const GEOMETRY: Record<PressureVesselComponent, Geometry> = {
     inputs: (u, L) => [lengthInput("D", "D, inside diameter", u, L)],
     inputValues: (i, system) => ({ D: converters(system).length(i.insideDiameterMm) }),
     valid: (r) => [`${n(r, "D")}>0`],
-    treqEquation: "P·R / (SE − 0.6P), R = D/2",
-    mawpEquation: "SEt / (R + 0.6t)",
-    mawp: (r, t) => `IF(AND(${t}>0,${n(r, "D")}/2>0,${n(r, "D")}/2+0.6*${t}>0),${SE(r)}*${t}/(${n(r, "D")}/2+0.6*${t}),0)`,
+    treqEquation: "P·R / (2SE − 0.2P), R = D/2",
+    mawpEquation: "2SEt / (R + 0.2t)",
+    mawp: (r, t) => `IF(AND(${t}>0,${n(r, "D")}/2>0,${n(r, "D")}/2+0.2*${t}>0),2*${SE(r)}*${t}/(${n(r, "D")}/2+0.2*${t}),0)`,
     roundedMinimum: true,
   },
   ellipsoidal: {
@@ -172,14 +172,14 @@ const GEOMETRY: Record<PressureVesselComponent, Geometry> = {
   },
   conical: {
     title: "API 510 CONICAL HEAD — INSPECTION CALCULATION", sheetName: "Conical Head",
-    inputs: (u, L) => [lengthInput("D", "D, diameter", u, L), { key: "alpha", header: "α, half apex angle", unit: "°", group: "input", width: 11, numFmt: "0.0" }],
+    inputs: (u, L) => [lengthInput("D", "OD, outside diameter", u, L), { key: "alpha", header: "α, half apex angle", unit: "°", group: "input", width: 11, numFmt: "0.0" }],
     inputValues: (i, system) => ({ D: converters(system).length(i.insideDiameterMm), alpha: Number.isFinite(i.halfApexAngleDeg) ? i.halfApexAngleDeg : null }),
     valid: (r) => [`${n(r, "D")}>0`, `${n(r, "alpha")}>=0`, `${n(r, "alpha")}<90`],
-    treqEquation: "P·D / [2cos α (SE − 0.6P)]",
-    mawpEquation: "2SEt·cos α / (D + 1.2t·cos α)",
+    treqEquation: "P·OD / [2cos α (SE − 0.6P) + 2P]  (UG-32(g), D = OD − 2t)",
+    mawpEquation: "2SEt·cos α / (OD − 2t + 1.2t·cos α)",
     mawp: (r, t) => {
       const c = `COS(RADIANS(${n(r, "alpha")}))`;
-      return `IF(AND(${t}>0,${n(r, "D")}>0,${c}>0,${n(r, "D")}+1.2*${t}*${c}>0),2*${SE(r)}*${t}*${c}/(${n(r, "D")}+1.2*${t}*${c}),0)`;
+      return `IF(AND(${t}>0,${n(r, "D")}-2*${t}>0,${c}>0),2*${SE(r)}*${t}*${c}/(${n(r, "D")}-2*${t}+1.2*${t}*${c}),0)`;
     },
     roundedMinimum: true,
   },
@@ -199,13 +199,13 @@ const GEOMETRY: Record<PressureVesselComponent, Geometry> = {
 function singleTreq(component: PressureVesselComponent, r: Ref, valid: string): string {
   const P = n(r, "P");
   switch (component) {
-    case "spherical": return `IF(AND(${valid},${SE(r)}-0.6*${P}>0),${P}*(${n(r, "D")}/2)/(${SE(r)}-0.6*${P}),0)`;
+    case "spherical": return `IF(AND(${valid},2*${SE(r)}-0.2*${P}>0),${P}*(${n(r, "D")}/2)/(2*${SE(r)}-0.2*${P}),0)`;
     case "ellipsoidal": return `IF(AND(${valid},2*${SE(r)}-0.2*${P}>0),${P}*${n(r, "D")}/(2*${SE(r)}-0.2*${P}),0)`;
     case "torispherical": return `IF(AND(${valid},${SE(r)}-0.1*${P}>0),0.885*${P}*${n(r, "Lc")}/(${SE(r)}-0.1*${P}),0)`;
     case "hemispherical": return `IF(AND(${valid},2*${SE(r)}-0.2*${P}>0),${P}*${n(r, "Rs")}/(2*${SE(r)}-0.2*${P}),0)`;
     case "conical": {
       const c = `COS(RADIANS(${n(r, "alpha")}))`;
-      return `IF(AND(${valid},${c}>0,2*${c}*(${SE(r)}-0.6*${P})>0),${P}*${n(r, "D")}/(2*${c}*(${SE(r)}-0.6*${P})),0)`;
+      return `IF(AND(${valid},${c}>0,2*${c}*(${SE(r)}-0.6*${P})>0),${P}*${n(r, "D")}/(2*${c}*(${SE(r)}-0.6*${P})+2*${P}),0)`;
     }
     case "flat-circular": return `IF(${valid},IF(${n(r, "C")}*${P}/(${SE(r)})>0,${n(r, "d")}*SQRT(${n(r, "C")}*${P}/(${SE(r)})),0),0)`;
     default: return `MAX(${r("treqC")},${r("treqL")})`;
@@ -250,12 +250,9 @@ function api510Spec(component: PressureVesselComponent): CalculatorExcelSpec<Api
         ...corrosionColumns(u),
         { key: "mawp", header: "MAWP from t act", equation: g.mawpEquation, unit: u.pressure, group: "result", width: 16, numFmt: P2,
           formula: (r) => mawpAt(r, `MAX(N(${r("tact")}),0)`) },
-        // Cylindrical shell follows API 510: measured thickness minus twice the interval loss (matches the engine).
-        component === "cylindrical"
-          ? { key: "mawpFuture", header: "Future MAWP", equation: "at t act − 2 × Cr × interval", unit: u.pressure, group: "result", width: 13, numFmt: P2,
-            formula: (r) => mawpAt(r, `IF(MAX(N(${r("tact")}),0)>0,MAX(MAX(N(${r("tact")}),0)-2*${r("crGov")}*${r("intervalUsed")},0),0)`) }
-          : { key: "mawpFuture", header: "Future MAWP", equation: "at projected thickness", unit: u.pressure, group: "result", width: 13, numFmt: P2,
-            formula: (r) => mawpAt(r, r("tproj")) },
+        // API 510 7.3.3: measured thickness minus twice the interval loss, for every geometry (matches the engine).
+        { key: "mawpFuture", header: "Future MAWP", equation: "at t act − 2 × Cr × interval", unit: u.pressure, group: "result", width: 13, numFmt: P2,
+          formula: (r) => mawpAt(r, `IF(MAX(N(${r("tact")}),0)>0,MAX(MAX(N(${r("tact")}),0)-2*${r("crGov")}*${r("intervalUsed")},0),0)`) },
         { key: "hydro", header: "Hydrostatic test pressure", equation: "1.3 × MAWP", unit: u.pressure, group: "result", width: 13, numFmt: P2,
           formula: (r) => `IF(${r("mawp")}>0,1.3*${r("mawp")},0)` },
         { key: "pneumatic", header: "Pneumatic test pressure", equation: "1.1 × MAWP", unit: u.pressure, group: "result", width: 13, numFmt: P2,

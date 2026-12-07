@@ -31,7 +31,7 @@ const cases = [
   { name: "ellipsoidal head", result: calculateEllipsoidalHead(liveReferenceInput), required: "13.66", mawp: "3.159", futureMawp: "2.925", futureMawpThickness: "25.00", life: "66.70" },
   { name: "torispherical head", result: calculateTorisphericalHead({ ...liveReferenceInput, crownRadiusMm: 2000 }), required: "24.18", mawp: "1.787", futureMawp: "1.654", futureMawpThickness: "25.00", life: "14.10" },
   { name: "hemispherical head", result: calculateHemisphericalHead({ ...liveReferenceInput, sphericalRadiusMm: 1000 }), required: "6.83", mawp: "6.300", futureMawp: "5.836", futureMawpThickness: "25.00", life: "100.85" },
-  { name: "conical head", result: calculateConicalHead({ ...liveReferenceInput, outsideDiameterMm: 2000, halfApexAngleDeg: 30 }), required: "15.88", mawp: "2.705", futureMawp: "2.507", futureMawpThickness: "25.00", life: "55.60" },
+  { name: "conical head", result: calculateConicalHead({ ...liveReferenceInput, outsideDiameterMm: 2000, halfApexAngleDeg: 30 }), required: "15.63", mawp: "2.779", futureMawp: "2.570", futureMawpThickness: "25.00", life: "56.85" },
   { name: "flat circular head", result: calculateFlatCircularHead({ ...liveReferenceInput, diameterOrShortSpanMm: 200, attachmentFactor: 0.3 }), required: "12.79", mawp: "7.126", futureMawp: "6.109", futureMawpThickness: "25.00", life: "71.05" },
 ] as const;
 

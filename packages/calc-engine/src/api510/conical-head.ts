@@ -57,8 +57,11 @@ export function calculateConicalHead(input: ConicalHeadInputSI): ConicalHeadResu
   const cosHalfApexAngle = pressureBasisValid ? Math.cos(halfApexAngleRad) : 0;
   let requiredThicknessMm = 0;
   if (pressureBasisValid && cosHalfApexAngle > 0) {
-    const denominator = 2 * cosHalfApexAngle * ((input.allowableStressMpa * input.jointEfficiency) - (0.6 * input.designPressureMpa));
-    if (denominator > 0) requiredThicknessMm = (input.designPressureMpa * input.outsideDiameterMm) / denominator;
+    // ASME VIII-1 UG-32(g) uses the inside diameter D. The input is the outside diameter, so
+    // D = OD - 2t:  t = P·OD / (2cosα(SE - 0.6P) + 2P)
+    const coneTerm = 2 * cosHalfApexAngle * ((input.allowableStressMpa * input.jointEfficiency) - (0.6 * input.designPressureMpa));
+    const denominator = coneTerm + (2 * input.designPressureMpa);
+    if (coneTerm > 0) requiredThicknessMm = (input.designPressureMpa * input.outsideDiameterMm) / denominator;
     else issues.push({ code: "conical-denominator-not-positive", field: "calculation", severity: "error", message: "The conical-head required-thickness denominator must be greater than zero." });
   }
 
@@ -78,7 +81,10 @@ export function calculateConicalHead(input: ConicalHeadInputSI): ConicalHeadResu
 
   const mawpFromThickness = (thicknessMm: number): number => {
     if (!(pressureBasisValid && thicknessMm > 0 && input.outsideDiameterMm > 0 && cosHalfApexAngle > 0)) return 0;
-    const denominator = input.outsideDiameterMm + (1.2 * thicknessMm * cosHalfApexAngle);
+    // UG-32(g) with D = OD - 2t: P = 2SEt·cosα / (OD - 2t + 1.2t·cosα)
+    const insideDiameterMm = input.outsideDiameterMm - (2 * thicknessMm);
+    if (!(insideDiameterMm > 0)) return 0;
+    const denominator = insideDiameterMm + (1.2 * thicknessMm * cosHalfApexAngle);
     const pressure = denominator > 0 ? (2 * input.allowableStressMpa * input.jointEfficiency * thicknessMm * cosHalfApexAngle) / denominator : 0;
     return Number.isFinite(pressure) && pressure > 0 ? pressure : 0;
   };

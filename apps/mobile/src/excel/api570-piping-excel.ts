@@ -172,8 +172,9 @@ export function pipingColumns(system: UnitSystem, formulaCodeText: string): Exce
       formula: (r) => `IF(${tAct(r)}>0,MAX(${tAct(r)}-${r("crGov")}*${r("intervalUsed")},0),0)` },
     { key: "mawp", header: "MAWP from t act", equation: MAWP_EQUATION[mode], unit: u.pressure, group: "result", width: 18, numFmt: "0.00",
       formula: mawp(tAct) },
-    { key: "mawpFuture", header: "Future MAWP from projected t", equation: MAWP_EQUATION[mode], unit: u.pressure, group: "result", width: 18, numFmt: "0.00",
-      formula: mawp((r) => r("tproj")) },
+    // API 570 7.5: measured thickness minus twice the interval loss (matches the engine).
+    { key: "mawpFuture", header: "Future MAWP at t act − 2 × Cr × interval", equation: MAWP_EQUATION[mode], unit: u.pressure, group: "result", width: 18, numFmt: "0.00",
+      formula: mawp((r) => `IF(${tAct(r)}>0,MAX(${tAct(r)}-2*${r("crGov")}*${r("intervalUsed")},0),0)`) },
     { key: "hydro", header: "Hydrostatic test pressure", equation: "1.5 × P (planning)", unit: u.pressure, group: "result", width: 13, numFmt: "0.00",
       formula: (r) => `IF(${P(r)}>0,1.5*${P(r)},0)` },
     { key: "pneumatic", header: "Pneumatic test pressure", equation: "1.1 × P (planning)", unit: u.pressure, group: "result", width: 13, numFmt: "0.00",
