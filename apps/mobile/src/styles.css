@@ -79,7 +79,9 @@ button:focus-visible, input:focus-visible { outline: 3px solid color-mix(in srgb
 .brand-block > div { display: grid; gap: 3px; }
 .brand-block strong { font-size: 15px; letter-spacing: -.01em; }
 .brand-block span, .side-profile span { color: #8795ab; font-size: 11px; }
-.nav-close { display: none !important; margin-left: auto; color: white; border-color: rgba(255,255,255,.12) !important; }
+.nav-close { display: none !important; margin-left: auto; color: white; border-color: rgba(255,255,255,.14) !important; }
+.side-nav .nav-close { background: rgba(255,255,255,.06); color: #ffffff; }
+.side-nav .nav-close:hover { background: rgba(255,255,255,.12); border-color: rgba(255,255,255,.24) !important; }
 .nav-list { margin-top: 24px; display: grid; gap: 5px; }
 .nav-label { margin: 0 10px 9px; color: #76859b; text-transform: uppercase; letter-spacing: .13em; font-size: 9px; font-weight: 700; }
 .nav-item { min-height: 45px; width: 100%; border: 0; border-radius: 11px; background: transparent; color: #9aa6b9; display: flex; align-items: center; gap: 12px; padding: 0 12px; cursor: pointer; font-size: 13px; text-align: left; transition: 160ms ease; }
