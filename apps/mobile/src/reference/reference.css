@@ -16,3 +16,26 @@
 .tank-reference .reference-placeholder-grid span{display:grid;place-items:center;min-height:90px;border:1px dashed var(--line-strong);border-radius:12px;color:var(--text-faint);font-size:.85rem}
 @media(max-width:900px){.tank-reference .reference-module-frame{width:calc(100% + 32px);margin:0 -16px;height:calc(100dvh - 58px - 70px - 24px - env(safe-area-inset-bottom));min-height:480px}.tank-reference .reference-placeholder-grid{grid-template-columns:1fr}}
 @media(max-width:900px){.tank-reference .reference-views{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;margin-left:-2px;padding:2px}.tank-reference .reference-views::-webkit-scrollbar{display:none}.tank-reference .reference-views button{white-space:nowrap;flex:0 0 auto}}
+
+.tank-reference .damage-intro h2{margin-top:0}
+.tank-reference .damage-jump{display:flex;flex-wrap:wrap;gap:8px;margin-top:14px}
+.tank-reference .damage-jump button{padding:7px 12px;font-size:.88rem;border-radius:999px;background:var(--surface-soft)}
+.tank-reference .damage-card{scroll-margin-top:84px}
+.tank-reference .damage-card>summary{list-style:none;display:grid;gap:2px;padding-right:34px;position:relative}
+.tank-reference .damage-card>summary::-webkit-details-marker{display:none}
+.tank-reference .damage-card>summary::after{content:"";position:absolute;right:6px;top:50%;width:9px;height:9px;border-right:2px solid var(--text-soft);border-bottom:2px solid var(--text-soft);transform:translateY(-70%) rotate(45deg);transition:transform .15s}
+.tank-reference .damage-card:not([open])>summary::after{transform:translateY(-40%) rotate(-45deg)}
+.tank-reference .damage-card>summary .eyebrow{margin:0}
+.tank-reference .damage-card>summary h2{margin:4px 0 0}
+.tank-reference .damage-focus{margin:16px 0 4px;padding:14px 16px;border-radius:12px;background:var(--primary-soft,color-mix(in srgb,var(--primary) 10%,transparent));border:1px solid color-mix(in srgb,var(--primary) 30%,transparent)}
+.tank-reference .damage-focus h3{margin:0 0 4px;font-size:.8rem;letter-spacing:.06em;text-transform:uppercase;color:var(--primary)}
+.tank-reference .damage-focus p{margin:0}
+.tank-reference .damage-section{border-top:1px solid var(--line);margin-top:16px;padding-top:4px}
+.tank-reference .damage-section h3{display:flex;align-items:center;gap:10px}
+.tank-reference .damage-section h3 span{display:inline-grid;place-items:center;flex:none;width:24px;height:24px;border-radius:50%;background:var(--primary);color:#fff;font-size:.78rem}
+.tank-reference .damage-section p{margin:6px 0}
+.tank-reference .damage-card .reference-citation{border-top:1px solid var(--line);margin-top:16px;padding-top:12px}
+.tank-reference .damage-api571{margin-top:10px;padding:12px 14px;border:1px solid var(--line);border-radius:12px;background:var(--surface-soft)}
+.tank-reference .damage-api571 summary span{font-weight:400;color:var(--text-soft);font-size:.85rem}
+.tank-reference .damage-api571 h4{margin:14px 0 4px;font-size:.92rem}
+@media(max-width:900px){.tank-reference .damage-card{scroll-margin-top:72px}.tank-reference .damage-focus{padding:12px}.tank-reference .damage-api571{padding:10px 12px}}

@@ -19,3 +19,28 @@ test('reference supplements resolve to real clauses and shipped source images',(
  }
  assert.ok(relatedStandards.every(s=>s.edition&&s.source&&s.details.length&&new URL(s.url).protocol==='https:'));
 });
+import {readFileSync} from 'node:fs';
+import {damageGuidance} from '../src/reference/tank-damage-guidance.ts';
+import {damageFocusFor, tankFocusGroup} from '../src/reference/tank-damage-focus.ts';
+test('every tank part and damage condition has detailed guidance and a part-specific note',()=>{
+ for(const m of tankData.mechanisms){
+  const g=damageGuidance[m.id];
+  assert.ok(g,m.id);
+  assert.ok(g.kind&&g.mechanism.length>120,m.id);
+  for(const key of ['affected','criticalFactors','appearance','mitigation','inspection'] as const) assert.ok(g[key].length>=(key==='affected'?1:2),`${m.id} ${key}`);
+  assert.ok(g.references.length>0,m.id);
+ }
+ assert.deepEqual(Object.keys(damageGuidance).sort(),tankData.mechanisms.map(m=>m.id).sort());
+ let pairs=0;
+ for(const p of tankData.parts){assert.ok(tankFocusGroup(p.id),p.id);for(const m of p.mechanisms){pairs++;assert.ok((damageFocusFor(p.id,m)??'').length>40,`${p.id} ${m}`);}}
+ assert.equal(pairs,893);
+});
+test('damage guidance links to real API 571 articles that match the listed section numbers',()=>{
+ const articles=new Set((JSON.parse(readFileSync(new URL('../public/data/api571-damage-mechanisms.json',import.meta.url),'utf8')) as {id:string}[]).map(a=>a.id));
+ for(const m of tankData.mechanisms){
+  const ids=damageGuidance[m.id]!.api571;
+  for(const id of ids) assert.ok(articles.has(id),`${m.id} → ${id}`);
+  if(m.api571) for(const id of m.api571.split('/').map(s=>s.trim())) assert.ok(ids.includes(id),`${m.id} lists ${id}`);
+ }
+ assert.ok(!JSON.stringify(damageGuidance).includes('579'),'API 579 is outside Version 1');
+});
