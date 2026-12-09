@@ -149,6 +149,77 @@ body.embed .field{min-width:0;max-width:100%}
 body.embed .field select,body.embed .field input{max-width:100%;min-width:0;width:100%}
 @media(max-width:600px){body.embed .controls .field{flex:1 1 100%}}
 .ct-veil{position:fixed;inset:0;z-index:300;display:grid;place-items:center;background:var(--bg);color:var(--text-soft);font:13px Inter,system-ui,sans-serif}
+
+/* ===== ApicalCX app design (Reference tab) applied to the embedded Code tables ===== */
+:root{--text-faint:#8793a6;--shadow:0 20px 55px rgba(12,30,64,.08);--shadow-small:0 8px 24px rgba(12,30,64,.06);--radius-lg:18px;--radius-md:13px;--bleed:22px}
+:root[data-theme=dark]{--text-faint:#74819a;--shadow:0 24px 70px rgba(0,0,0,.22);--shadow-small:0 10px 30px rgba(0,0,0,.16)}
+html,body{font-size:15px;line-height:1.5}
+body.embed .wrap{max-width:none;padding:6px var(--bleed) 40px}
+body.embed .lede{margin:0 0 4px;font-size:14px;line-height:1.65;color:var(--text-soft);max-width:none}
+/* cards */
+body.embed .controls,body.embed .card,body.embed .tile{background:var(--surface);border:1px solid var(--line);border-radius:var(--radius-lg);box-shadow:var(--shadow-small)}
+body.embed .controls{position:static!important;top:auto;margin:16px 0;padding:18px 22px;gap:14px 16px;align-items:flex-end}
+body.embed .card{padding:22px;margin-bottom:16px}
+body.embed .card h2{font-size:1.15rem;letter-spacing:-.01em;font-weight:650}
+body.embed .card h3{font-size:.8rem}
+/* labels and inputs, as in the Reference tab */
+body.embed .field{font-size:15px;font-weight:600;color:var(--text);text-transform:none;letter-spacing:0;gap:8px}
+body.embed .field select,body.embed .field input{min-height:46px;padding:0 12px;border:1px solid var(--line);border-radius:10px;background:var(--surface-soft);color:var(--text);font-size:15px}
+body.embed .field input[type=checkbox]{min-height:0;width:18px;height:18px;accent-color:var(--primary)}
+/* tabs, buttons and the units switch, as the Reference tab buttons */
+body.embed .tab,body.embed .btn,body.embed .view-toggle button{min-height:44px;padding:0 16px;border:1px solid var(--line);border-radius:10px;background:var(--surface);color:var(--text);font-size:15px;font-weight:500;cursor:pointer}
+body.embed .tab[aria-selected=true],body.embed .view-toggle button[aria-pressed=true],body.embed .btn.primary{background:var(--primary);border-color:var(--primary);color:#fff}
+body.embed .tabs{gap:10px}
+body.embed .seg{border-radius:10px;background:var(--surface)}
+body.embed .seg button{min-height:44px;font-size:15px;font-weight:500;color:var(--text)}
+body.embed .seg button[aria-pressed=true]{background:var(--primary);color:#fff}
+/* content */
+body.embed .banner{font-size:14px;border-radius:12px;padding:12px 14px}
+body.embed .result{border-radius:var(--radius-md)}
+body.embed .notes,body.embed .warn,body.embed .result .how{font-size:14px}
+body.embed table.list{font-size:14px}
+body.embed table.list th{padding:10px 11px}
+body.embed table.list td{padding:9px 11px}
+body.embed .scroll{border-radius:12px}
+body.embed .hit{border-radius:12px;padding:12px 14px}
+body.embed .hit .t{font-size:15px}
+body.embed .count,body.embed .legend{font-size:13px}
+body.embed table.sheet{font-size:13px}
+body.embed table.sheet td{padding:6px 8px}
+/* Rows / Grid switch and the Rows layout of the Tables tab */
+.view-toggle{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin:0 0 14px}
+.view-toggle .vt-note{margin-left:auto;font-size:13px;color:var(--text-soft)}
+.rows-view{display:grid;gap:12px}
+.row-card{border:1px solid var(--line);border-radius:14px;background:var(--surface);padding:14px 16px;min-width:0}
+.row-card header{display:flex;flex-wrap:wrap;align-items:baseline;gap:6px 10px;margin-bottom:10px}
+.row-card header strong{font-size:15px;font-weight:650;overflow-wrap:anywhere}
+.row-card .rn,.row-note .rn{font-family:var(--mono);font-size:11.5px;color:var(--text-faint)}
+.rv-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:8px}
+.rv-group{grid-column:1/-1;margin:6px 0 -2px;font-size:12.5px;font-weight:650;color:var(--text-soft);overflow-wrap:anywhere}
+.rv-item{min-width:0;border:1px solid var(--line);border-radius:10px;background:var(--surface-soft);padding:8px 10px}
+.rv-item span{display:block;font-size:12px;line-height:1.35;color:var(--text-soft);overflow-wrap:anywhere}
+.rv-item b{display:block;margin-top:3px;font-size:15px;font-weight:600;overflow-wrap:anywhere}
+.rv-item b.n{font-family:var(--mono)}
+.rv-item .tag{margin-top:4px}
+.rv-item.fc{background:#d7ecff;color:#0b3a80}.rv-item.fy{background:#fff4a8;color:#3d3200}.rv-item.fo{background:#ffe1b8;color:#5a2e00}
+:root[data-theme=dark] .rv-item.fc{background:#123a63;color:#cfe5ff}:root[data-theme=dark] .rv-item.fy{background:#5a5214;color:#fff6c2}:root[data-theme=dark] .rv-item.fo{background:#5b3a17;color:#ffe3c2}
+.rv-item.fc span,.rv-item.fy span,.rv-item.fo span{color:inherit;opacity:.8}
+.rv-cm{display:block;margin-top:5px;font-size:12px;line-height:1.45;color:var(--text-soft)}
+.row-note{padding:10px 14px;border-radius:12px;background:var(--surface-soft);border:1px solid var(--line);font-size:14px;font-weight:500;line-height:1.55;overflow-wrap:anywhere}
+.row-card.match,.row-note.match{border-color:color-mix(in srgb,var(--primary) 45%,var(--line));box-shadow:inset 0 0 0 9999px color-mix(in srgb,var(--primary) 6%,transparent)}
+.row-card.target,.row-note.target{outline:2px solid var(--primary);outline-offset:1px}
+.rows-view mark{background:#ffe066;color:#000;border-radius:2px}
+.more-rows{justify-self:start}
+@media(max-width:900px){
+  :root{--bleed:16px}
+  body.embed .controls{padding:16px 18px}
+  body.embed .card{padding:18px}
+  body.embed .controls .field{flex:1 1 100%!important}
+  body.embed .tabs{width:100%}
+  body.embed .tab{flex:1 1 auto}
+}
+@media(max-width:480px){.rv-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.row-card{padding:12px}}
+.rv-group + .rv-item ~ .rv-item{}
 </style>
 </head>
 <body class="embed">
@@ -238,10 +309,10 @@ body.embed .field select,body.embed .field input{max-width:100%;min-width:0;widt
   var P = new URLSearchParams(location.search);
   function theme(x){ document.documentElement.dataset.theme = x === 'dark' ? 'dark' : 'light'; }
   theme(P.get('theme') || (matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light'));
-  addEventListener('message', function(e){ if (e.origin === location.origin && e.data && e.data.type === 'apicalcx-theme') theme(e.data.theme); });
+  addEventListener('message', function(e){ if (e.origin !== location.origin || !e.data) return; if (e.data.type === 'apicalcx-theme') theme(e.data.theme); if (e.data.type === 'apicalcx-layout' && typeof e.data.bleed === 'number') document.documentElement.style.setProperty('--bleed', Math.max(0, Math.min(40, e.data.bleed)) + 'px'); });
   var veil = document.getElementById('ctVeil');
   Promise.all([fetch('data.json').then(function(r){ if(!r.ok) throw 0; return r.json(); }), fetch('verif.json').then(function(r){ if(!r.ok) throw 0; return r.json(); })])
-    .then(function(v){ window.__CT_DATA = v[0]; window.__CT_VERIF = v[1]; var sc = document.createElement('script'); sc.src = 'app.js'; sc.onload = function(){ veil.remove(); }; document.body.appendChild(sc); })
+    .then(function(v){ window.__CT_DATA = v[0]; window.__CT_VERIF = v[1]; var sc = document.createElement('script'); sc.src = 'app.js'; sc.onload = function(){ var rv = document.createElement('script'); rv.src = 'sheet-rows.js'; rv.onload = function(){ veil.remove(); }; document.body.appendChild(rv); }; document.body.appendChild(sc); })
     .catch(function(){ veil.textContent = 'The code tables could not load. Check the connection and reload this tab.'; });
 })();
 </script>

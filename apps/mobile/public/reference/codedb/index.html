@@ -274,6 +274,76 @@ body.embed .loading-veil{flex-direction:column;gap:10px}
 .mobile-tabs button{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;border:0;background:transparent;color:var(--text-faint);font-size:10px}
 .mobile-tabs button.active{color:var(--primary)}.lib-tools input{min-width:0}}
 @media print{.side-nav,.topbar,.selector-card,.mobile-tabs{display:none}.main-area{margin:0}}
+/* ===== ApicalCX app design (Reference tab) applied to the embedded code database ===== */
+:root{--bleed:22px}
+html,body{font-size:15px}
+body.embed .page-wrap{width:100%;padding:6px var(--bleed) 40px}
+/* cards: same surface, border, radius, padding and shadow as the Reference tab cards */
+body.embed .selector-card,body.embed .panel,body.embed .code-group,body.embed .cv-head,body.embed .goto{background:var(--surface);border:1px solid var(--line);border-radius:var(--radius-lg);box-shadow:var(--shadow-small)}
+body.embed .selector-card{padding:22px;gap:16px;margin-bottom:16px}
+body.embed .code-group{margin-bottom:16px}
+body.embed .workspace{gap:16px}
+body.embed .cv-wrap{gap:16px}
+body.embed .cv-head{padding:18px 22px;margin-bottom:16px}
+body.embed .cv-head h2{font-size:1.15rem}
+body.embed .panel-head{padding:16px 22px}
+body.embed .panel-head h2{font-size:1.05rem}
+body.embed .code-head{padding:16px 22px;background:var(--surface)}
+body.embed .code-head h3{font-size:1.05rem}
+body.embed .code-body{padding:6px 22px 18px}
+body.embed .reader-body{padding:4px 22px 26px}
+body.embed .cv-node{padding:8px 26px 6px}
+/* labels: sentence case, as the Reference tab */
+body.embed .sel-row{grid-template-columns:110px minmax(0,1fr)}
+body.embed .sel-label{padding-top:12px;font-size:15px;font-weight:600;color:var(--text);text-transform:none;letter-spacing:0}
+/* code chips: the Reference tab buttons */
+body.embed .chips{gap:10px}
+body.embed .chip{padding:9px 14px;border-radius:10px;border:1px solid var(--line);background:var(--surface);color:var(--text);font-size:14.5px;font-weight:500}
+body.embed .chip:hover{border-color:var(--line-strong)}
+body.embed .chip.active{background:var(--primary);border-color:var(--primary);color:#fff}
+:root[data-theme=dark] body.embed .chip.active{background:var(--primary);border-color:var(--primary)}
+body.embed .chip .n{font-size:11px}
+/* search: Reference tab input + primary button */
+body.embed .search-box{height:48px;border-radius:10px;background:var(--surface-soft);padding:0 14px}
+body.embed .search-box input{font-size:15px}
+body.embed .primary-button{min-height:48px;border-radius:10px;background:var(--primary);border-color:var(--primary);font-size:15px;font-weight:600;box-shadow:none}
+:root[data-theme=dark] body.embed .primary-button{background:var(--primary);border-color:var(--primary)}
+body.embed .secondary-button{border-radius:10px;font-size:14px}
+body.embed .suggest{font-size:13px}
+body.embed .suggest button{border-radius:8px;padding:6px 10px;font-size:13px}
+body.embed .tree-filter{height:46px;border-radius:10px;font-size:15px}
+/* text sizes: as the Reference tab cards */
+body.embed .doc p{font-size:15px;line-height:1.65}
+body.embed .doc p.b-cap{font-size:13.5px}
+body.embed .doc table{font-size:13.5px}
+body.embed .doc figcaption{font-size:13px}
+body.embed .hit-title{font-size:15px}
+body.embed .snip,body.embed .val-row p,body.embed .def p{font-size:14px;line-height:1.6}
+body.embed .num{font-size:12.5px}
+body.embed .cv-h{font-size:16.5px}
+body.embed .cv-node.lv0 .cv-h{font-size:21px}
+body.embed .cv-node.lv1 .cv-h{font-size:18.5px}
+body.embed .cv-t{font-size:13.5px;padding:6px 10px}
+body.embed .r-title{font-size:20px}
+body.embed .summary .lead{font-size:14px}
+body.embed .cnt{font-size:12px}
+body.embed .lk{font-size:13px;border-radius:10px}
+body.embed .fig-card{border-radius:12px}
+body.embed .fig-meta b{font-size:13px}
+body.embed .fig-meta span{font-size:12.5px}
+body.embed .empty h3{font-size:1.15rem}
+body.embed .empty p{font-size:14px;line-height:1.65}
+@media(max-width:900px){
+  :root{--bleed:16px}
+  body.embed .selector-card{padding:18px}
+  body.embed .sel-row{grid-template-columns:1fr;gap:8px}
+  body.embed .sel-label{padding-top:0}
+  body.embed .code-head,body.embed .panel-head{padding:14px 18px}
+  body.embed .code-body{padding:6px 18px 16px}
+  body.embed .reader-body{padding:4px 18px 24px}
+  body.embed .cv-node{padding:8px 18px 6px}
+  body.embed .chip{padding:8px 12px;font-size:14px}
+}
 </style>
 </head>
 <body class="embed">
@@ -979,7 +1049,7 @@ document.addEventListener('input',e=>{
 });
 function applyTheme(x){ document.documentElement.dataset.theme = x==='dark'?'dark':'light'; }
 applyTheme(PARAMS.get('theme') || (matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light'));
-addEventListener('message', e=>{ if(e.origin===location.origin && e.data && e.data.type==='apicalcx-theme') applyTheme(e.data.theme); });
+addEventListener('message', e=>{ if(e.origin!==location.origin || !e.data) return; if(e.data.type==='apicalcx-theme') applyTheme(e.data.theme); if(e.data.type==='apicalcx-layout' && typeof e.data.bleed==='number') document.documentElement.style.setProperty('--bleed', Math.max(0, Math.min(40, e.data.bleed))+'px'); });
 
 /* ======================= boot ======================= */
 (async function boot(){

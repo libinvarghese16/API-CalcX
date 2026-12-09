@@ -44,3 +44,9 @@ export function categoryById(id: ReferenceCategoryId): ReferenceCategory {
  if (!found) throw new Error(`Unknown reference category: ${id}`);
  return found;
 }
+
+/** How far a module frame extends past the page content on each side (its negative margin). */
+export function frameBleed(marginLeft: string): number {
+ const value = -parseFloat(marginLeft);
+ return Number.isFinite(value) && value > 0 ? value : 0;
+}

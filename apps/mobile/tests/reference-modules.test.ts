@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {existsSync, readFileSync} from 'node:fs';
-import {categoryById, codeDatabaseUrl, codeTablesUrl, referenceCategories, referenceViews} from '../src/reference/reference-sections.ts';
+import {categoryById, codeDatabaseUrl, codeTablesUrl, frameBleed, referenceCategories, referenceViews} from '../src/reference/reference-sections.ts';
 
 const pub = (path: string) => new URL(`../public/reference/${path}`, import.meta.url);
 const readJson = <T>(path: string): T => JSON.parse(readFileSync(pub(path), 'utf8')) as T;
@@ -77,4 +77,21 @@ test('reference modules load their data from files and follow the app theme', ()
  for (const fn of ['function valueAt', 'function stressAt', 'function ptAt', 'function mstAt', 'function iidLimit', 'function kmAt']) assert.ok(script.includes(fn), fn);
  const data = readJson<{codes: {id: string}[]}>('codetables/data.json');
  assert.deepEqual(data.codes.map(c => c.id).sort(), ['API 574', 'B16.5', 'B31.1', 'B31.3', 'II-D', 'VIII-1', 'VIII-3']);
+});
+
+test('embedded modules use the app design and a phone-friendly Rows layout for printed tables', () => {
+ assert.equal(frameBleed('-22px'), 22);
+ assert.equal(frameBleed('0px'), 0);
+ assert.equal(frameBleed('auto'), 0);
+ for (const page of ['codedb/index.html', 'codetables/index.html']) {
+  const html = readFileSync(pub(page), 'utf8');
+  assert.match(html, /ApicalCX app design \(Reference tab\)/, page);
+  assert.match(html, /apicalcx-layout/, page);
+ }
+ const tables = readFileSync(pub('codetables/index.html'), 'utf8');
+ assert.match(tables, /sheet-rows\.js/);
+ const rows = readFileSync(pub('codetables/sheet-rows.js'), 'utf8');
+ assert.match(rows, /const gridRender = renderSheet;/);
+ assert.match(rows, /max-width: 760px/);
+ assert.doesNotMatch(rows, /KSI|F2C|C2F/, 'the Rows layout shows printed values and converts nothing');
 });

@@ -8,11 +8,11 @@
 .tank-reference .reference-subviews{display:inline-flex;gap:4px;padding:4px;margin:0 0 14px;border:1px solid var(--line);border-radius:12px;background:var(--surface-soft)}
 .tank-reference .reference-subviews button{padding:7px 14px;border:0;border-radius:9px;background:transparent;color:var(--text-soft);font-size:.9rem}
 .tank-reference .reference-subviews button[aria-pressed=true]{background:var(--surface);color:var(--text);box-shadow:var(--shadow-small);font-weight:600}
-.tank-reference .reference-module{position:relative;margin-bottom:16px}
-.tank-reference .reference-module-frame{display:block;width:100%;height:calc(100dvh - 96px);min-height:620px;border:1px solid var(--line);border-radius:var(--radius-lg);background:var(--bg);box-shadow:var(--shadow-small)}
+.tank-reference .reference-module{position:relative;margin:-6px 0 16px}
+.tank-reference .reference-module-frame{display:block;width:calc(100% + 44px);margin:0 -22px;height:calc(100dvh - 96px);min-height:620px;border:0;border-radius:0;background:transparent;color-scheme:normal}
 .tank-reference .reference-module-status{position:absolute;inset:18px auto auto 22px;margin:0;color:var(--text-soft)}
 .tank-reference .reference-placeholder{border-style:dashed}
 .tank-reference .reference-placeholder-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin-top:14px}
 .tank-reference .reference-placeholder-grid span{display:grid;place-items:center;min-height:90px;border:1px dashed var(--line-strong);border-radius:12px;color:var(--text-faint);font-size:.85rem}
-@media(max-width:900px){.tank-reference .reference-module-frame{height:calc(100dvh - 58px - 70px - 24px - env(safe-area-inset-bottom));min-height:480px}.tank-reference .reference-placeholder-grid{grid-template-columns:1fr}}
+@media(max-width:900px){.tank-reference .reference-module-frame{width:calc(100% + 32px);margin:0 -16px;height:calc(100dvh - 58px - 70px - 24px - env(safe-area-inset-bottom));min-height:480px}.tank-reference .reference-placeholder-grid{grid-template-columns:1fr}}
 @media(max-width:900px){.tank-reference .reference-views{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;margin-left:-2px;padding:2px}.tank-reference .reference-views::-webkit-scrollbar{display:none}.tank-reference .reference-views button{white-space:nowrap;flex:0 0 auto}}
