@@ -17,8 +17,8 @@ export type ReferenceCategory = {
 
 export const referenceCategories: readonly ReferenceCategory[] = [
  {id: 'Tank', app: '653', partsLabel: 'Tank parts and damage', codeLabel: 'API 653 clauses and annexes', partsReady: true},
- {id: 'Piping', app: '570', partsLabel: 'Piping parts and damage', codeLabel: 'API 570 clauses and annexes', partsReady: false},
- {id: 'Pressure Vessels', app: '510', partsLabel: 'Vessel parts and damage', codeLabel: 'API 510 clauses and annexes', partsReady: false},
+ {id: 'Piping', app: '570', partsLabel: 'Piping parts and damage', codeLabel: 'API 570 clauses and annexes', partsReady: true},
+ {id: 'Pressure Vessels', app: '510', partsLabel: 'Vessel parts and damage', codeLabel: 'API 510 clauses and annexes', partsReady: true},
 ];
 
 export const referenceViews: readonly {id: ReferenceView; label: (c: ReferenceCategory) => string}[] = [

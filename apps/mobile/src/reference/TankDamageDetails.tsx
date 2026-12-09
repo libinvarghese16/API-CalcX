@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { API571_DATA_URL, API571_SECTION_DEFINITIONS, parseApi571DamageMechanisms, type Api571DamageMechanism } from "../api571/api571-damage-mechanisms.ts";
-import { damageGuidance } from "./tank-damage-guidance.ts";
+import { damageGuidance, type DamageGuidance } from "./tank-damage-guidance.ts";
 import { damageFocusFor } from "./tank-damage-focus.ts";
 
 type Mechanism = { id: string; name: string; api571: string | null; screening: string };
@@ -31,9 +31,11 @@ function Api571Article({ id, article, failed }: { id: string; article?: Api571Da
  </details>;
 }
 
-function DamageCard({ partId, mechanism, articles, failed }: { partId: string; mechanism: Mechanism; articles: Map<string, Api571DamageMechanism> | null; failed: boolean }) {
- const guide = damageGuidance[mechanism.id];
- const focus = damageFocusFor(partId, mechanism.id);
+type GuidanceSource = { guidance: Record<string, DamageGuidance>; focusFor: (partId: string, mechanismId: string) => string | undefined };
+
+function DamageCard({ partId, mechanism, articles, failed, source }: { partId: string; mechanism: Mechanism; articles: Map<string, Api571DamageMechanism> | null; failed: boolean; source: GuidanceSource }) {
+ const guide = source.guidance[mechanism.id];
+ const focus = source.focusFor(partId, mechanism.id);
  if (!guide) return null;
  return <details className="reference-card damage-card" id={`damage-${mechanism.id}`} open>
   <summary>
@@ -55,10 +57,10 @@ function DamageCard({ partId, mechanism, articles, failed }: { partId: string; m
  </details>;
 }
 
-export function TankDamageDetails({ partId, partName, mechanisms }: { partId: string; partName: string; mechanisms: Mechanism[] }) {
+export function DamageDetails({ partId, partName, mechanisms, source }: { partId: string; partName: string; mechanisms: Mechanism[]; source: GuidanceSource }) {
  const [articles, setArticles] = useState<Map<string, Api571DamageMechanism> | null>(null);
  const [failed, setFailed] = useState(false);
- const needsApi571 = mechanisms.some(mechanism => (damageGuidance[mechanism.id]?.api571.length ?? 0) > 0);
+ const needsApi571 = mechanisms.some(mechanism => (source.guidance[mechanism.id]?.api571.length ?? 0) > 0);
  useEffect(() => {
   if (!needsApi571 || articles) return;
   let active = true;
@@ -71,6 +73,11 @@ export function TankDamageDetails({ partId, partName, mechanisms }: { partId: st
    <p>For each selected condition: where it shows on this part, the mechanism and affected materials, critical factors, appearance, mitigation, and inspection and monitoring. Where an API RP 571 article applies, the full article opens at the end of the card. This guidance is a summary for screening; confirm material, service and operating conditions before deciding on a mechanism or a repair.</p>
    {mechanisms.length > 1 && <nav className="damage-jump" aria-label="Selected damage conditions">{mechanisms.map(mechanism => <button key={mechanism.id} type="button" onClick={() => { const card = document.getElementById(`damage-${mechanism.id}`); if (card instanceof HTMLDetailsElement) card.open = true; card?.scrollIntoView({ behavior: "smooth", block: "start" }); }}>{mechanism.name}</button>)}</nav>}
   </section>
-  {mechanisms.map(mechanism => <DamageCard key={mechanism.id} partId={partId} mechanism={mechanism} articles={articles} failed={failed}/>)}
+  {mechanisms.map(mechanism => <DamageCard key={mechanism.id} partId={partId} mechanism={mechanism} articles={articles} failed={failed} source={source}/>)}
  </>;
+}
+
+const tankSource: GuidanceSource = { guidance: damageGuidance, focusFor: damageFocusFor };
+export function TankDamageDetails(props: { partId: string; partName: string; mechanisms: Mechanism[] }) {
+ return <DamageDetails {...props} source={tankSource}/>;
 }

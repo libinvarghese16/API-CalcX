@@ -15,8 +15,8 @@ test('reference page: parts and clauses per equipment type, code tables as a sha
  assert.deepEqual(referenceCategories.map(c => [c.id, c.app]), [['Tank', '653'], ['Piping', '570'], ['Pressure Vessels', '510']]);
  assert.deepEqual(referenceViews.map(v => v.id), ['parts', 'code']);
  assert.equal(categoryById('Tank').partsReady, true);
- assert.equal(categoryById('Piping').partsReady, false);
- assert.equal(categoryById('Pressure Vessels').partsReady, false);
+ assert.equal(categoryById('Piping').partsReady, true);
+ assert.equal(categoryById('Pressure Vessels').partsReady, true);
  assert.equal(referenceViews[1]!.label(categoryById('Tank')), 'API 653 clauses and annexes');
  assert.equal(codeDatabaseUrl('570', 'dark'), '/reference/codedb/index.html?app=570&theme=dark');
  assert.equal(codeTablesUrl('ALL', 'light'), '/reference/codetables/index.html?theme=light');

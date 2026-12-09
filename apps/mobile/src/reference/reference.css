@@ -39,3 +39,9 @@
 .tank-reference .damage-api571 summary span{font-weight:400;color:var(--text-soft);font-size:.85rem}
 .tank-reference .damage-api571 h4{margin:14px 0 4px;font-size:.92rem}
 @media(max-width:900px){.tank-reference .damage-card{scroll-margin-top:72px}.tank-reference .damage-focus{padding:12px}.tank-reference .damage-api571{padding:10px 12px}}
+
+.tank-reference .reference-code-refs li strong{display:block}
+.tank-reference .reference-code-refs li span{display:block;color:var(--text-soft);margin-top:2px}
+.tank-reference .reference-code-refs button{margin-top:8px}
+.tank-reference .reference-views{scroll-margin-top:84px}
+@media(max-width:900px){.tank-reference .reference-views{scroll-margin-top:72px}}
