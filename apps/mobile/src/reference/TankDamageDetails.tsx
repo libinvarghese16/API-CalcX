@@ -23,7 +23,7 @@ const sections = [
 
 function Api571Article({ id, article, failed }: { id: string; article?: Api571DamageMechanism; failed: boolean }) {
  return <details className="damage-api571">
-  <summary>API RP 571 §{id}{article ? ` — ${article.title}` : ""} <span>full article</span></summary>
+  <summary>API RP 571 {id}{article ? ` — ${article.title}` : ""} <span>full article</span></summary>
   {article ? API571_SECTION_DEFINITIONS.map(({ key, label }) => article.sections[key].length > 0 && <section key={key}>
    <h4>{label}</h4>
    <ul className="reference-checklist">{article.sections[key].map((item, index) => <li key={index}>{item}</li>)}</ul>
@@ -39,7 +39,7 @@ function DamageCard({ partId, mechanism, articles, failed, source }: { partId: s
  if (!guide) return null;
  return <details className="reference-card damage-card" id={`damage-${mechanism.id}`} open>
   <summary>
-   <span className="eyebrow">{guide.kind}{mechanism.api571 ? ` · API RP 571 §${mechanism.api571}` : ""}</span>
+   <span className="eyebrow">{guide.kind}{mechanism.api571 ? ` · API RP 571 ${mechanism.api571}` : ""}</span>
    <h2>{mechanism.name}</h2>
   </summary>
   {focus && <div className="damage-focus"><h3>On this part</h3><p>{focus}</p></div>}
@@ -52,7 +52,7 @@ function DamageCard({ partId, mechanism, articles, failed, source }: { partId: s
    <h3><span>{index + 2}</span>{label}</h3>
    <ul className="reference-checklist">{guide[key].map(item => <li key={item}>{item}</li>)}</ul>
   </section>)}
-  <p className="reference-citation">References: {[...guide.api571.map(id => `API RP 571 §${id}`), ...guide.references].join(" · ")}</p>
+  <p className="reference-citation">References: {[...guide.api571.map(id => `API RP 571 ${id}`), ...guide.references].join(" · ")}</p>
   {guide.api571.map(id => <Api571Article key={id} id={id} article={articles?.get(id)} failed={failed}/>)}
  </details>;
 }

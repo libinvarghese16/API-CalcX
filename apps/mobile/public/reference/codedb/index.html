@@ -744,7 +744,7 @@ function groupHtml(g,Q){
       const n=e.n; const first=e.hits[0];
       const anc = first? (n.blocks[first.i]._a||'') : '';
       h+=`<button class="hit ${state.reader&&state.reader.n===n.id?'sel':''}" data-n="${n.id}" ${anc?`data-a="${esc(anc)}"`:''} data-bi="${first?first.i:''}">
-        <div class="hit-top"><span class="num">${esc(n.num||'§')}</span><span class="hit-title">${hl(esc(n.title),Q)}</span><span class="hit-n">${e.hits.length?e.hits.length+' hit'+(e.hits.length>1?'s':''):'title'}</span></div>
+        <div class="hit-top"><span class="num">${esc(n.num||'—')}</span><span class="hit-title">${hl(esc(n.title),Q)}</span><span class="hit-n">${e.hits.length?e.hits.length+' hit'+(e.hits.length>1?'s':''):'title'}</span></div>
         ${e.hits.slice(0,2).map(b=>`<p class="snip">${b.a?`<span class="num">${esc(b.a)}</span> `:''}${snippet(b.t,Q)}</p>`).join('')}</button>`;
     }
     if(nodes.length>lim) h+=`<button class="more" data-more="${g.code}n">Show all ${nodes.length} clauses</button>`;
@@ -758,12 +758,12 @@ function groupHtml(g,Q){
     const lim=showAll('v')?g.vals.length:6;
     h+=`<div class="sub-h">Values &amp; limits</div>`+g.vals.slice(0,lim).map(v=>{
       const anc=v.n.blocks[v.b.i]._a||v.n.num;
-      return `<div class="val-row"><div class="val-chips">${v.vs.slice(0,5).map(x=>`<span class="val">${esc(x)}</span>`).join('')}<button class="val-src" data-n="${v.n.id}" ${v.n.blocks[v.b.i]._a?`data-a="${esc(v.n.blocks[v.b.i]._a)}"`:''} data-bi="${v.b.i}">${esc(anc||'§')}</button></div><p>${hlVals(hl(esc(around(v.s,Q)),Q),v.vs)}</p></div>`;}).join('');
+      return `<div class="val-row"><div class="val-chips">${v.vs.slice(0,5).map(x=>`<span class="val">${esc(x)}</span>`).join('')}<button class="val-src" data-n="${v.n.id}" ${v.n.blocks[v.b.i]._a?`data-a="${esc(v.n.blocks[v.b.i]._a)}"`:''} data-bi="${v.b.i}">${esc(anc||'—')}</button></div><p>${hlVals(hl(esc(around(v.s,Q)),Q),v.vs)}</p></div>`;}).join('');
     if(g.vals.length>lim) h+=`<button class="more" data-more="${g.code}v">Show all ${g.vals.length} values</button>`;
   }
   if(g.partial.size){
     const ps=[...g.partial.values()].sort((a,b)=>b.score-a.score).slice(0,showAll('p')?999:4);
-    h+=`<div class="sub-h">Also mentions all the words</div>`+ps.map(e=>`<button class="hit" data-n="${e.n.id}" data-bi="${e.hits[0].i}" ${e.n.blocks[e.hits[0].i]._a?`data-a="${esc(e.n.blocks[e.hits[0].i]._a)}"`:''}><div class="hit-top"><span class="num">${esc(e.n.num||'§')}</span><span class="hit-title">${esc(e.n.title)}</span><span class="hit-n">${e.hits.length}</span></div><p class="snip">${snippet(e.hits[0].t,Q)}</p></button>`).join('');
+    h+=`<div class="sub-h">Also mentions all the words</div>`+ps.map(e=>`<button class="hit" data-n="${e.n.id}" data-bi="${e.hits[0].i}" ${e.n.blocks[e.hits[0].i]._a?`data-a="${esc(e.n.blocks[e.hits[0].i]._a)}"`:''}><div class="hit-top"><span class="num">${esc(e.n.num||'—')}</span><span class="hit-title">${esc(e.n.title)}</span><span class="hit-n">${e.hits.length}</span></div><p class="snip">${snippet(e.hits[0].t,Q)}</p></button>`).join('');
     if(g.partial.size>4 && !showAll('p')) h+=`<button class="more" data-more="${g.code}p">Show all ${g.partial.size}</button>`;
   }
   if(g.links && g.links.length){
@@ -774,7 +774,7 @@ function groupHtml(g,Q){
 }
 function lkHtml(n, from){
   const ext = from && n.code!==from;
-  return `<button class="lk ${ext?'ext':''}" data-n="${n.id}"><span class="num">${ext?esc(codeName(n.code))+' ':''}${esc(n.num||'§')}</span><span>${esc(n.title)}</span></button>`;
+  return `<button class="lk ${ext?'ext':''}" data-n="${n.id}"><span class="num">${ext?esc(codeName(n.code))+' ':''}${esc(n.num||'—')}</span><span>${esc(n.title)}</span></button>`;
 }
 function figCard(f,why,w){
   const k=f.imgs[0];

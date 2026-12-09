@@ -161,7 +161,7 @@ export const pipingFocusNotes: Record<string, Record<string, string>> = {
   cracks: "Check welds at fittings, branch connections and supports; leaks show as stains or deposits on the outside.",
  },
  injection: {
-  'metal-loss': "API 570 §5.10 recommends an injection point circuit from at least 12 in. (300 mm) or three pipe diameters upstream, whichever is greater, to the second change in flow direction downstream or 25 ft (7.6 m) beyond the first, whichever is less. Use UT grids and radiography; corrosion is often very local.",
+  'metal-loss': "API 570 5.10 recommends an injection point circuit from at least 12 in. (300 mm) or three pipe diameters upstream, whichever is greater, to the second change in flow direction downstream or 25 ft (7.6 m) beyond the first, whichever is less. Use UT grids and radiography; corrosion is often very local.",
   acid: "Acid injection or acid formed at the point of mixing attacks the pipe wall opposite and just downstream of the quill.",
   caustic: "Undiluted caustic contacting the pipe wall causes gouging and cracking; check the quill design and welds downstream.",
   'ammonium-chloride': "Salts deposit where the injected and process streams mix and cool; check low-velocity zones and the area downstream of the wash water point.",

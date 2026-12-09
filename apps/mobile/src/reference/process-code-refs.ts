@@ -84,7 +84,7 @@ export const processCodeRefs: Record<string, CodeRef> = Object.fromEntries([
  r('api510', '5.12', 'Inspection of Shell and Tube Heat Exchangers', 'Inspection of exchanger shells, channels and bundles.'),
  r('api510', '6.5', 'Internal, On-stream, and Thickness Measurement Inspections', 'Intervals for internal, on-stream and thickness inspections.'),
  r('api510', '6.6', 'Pressure-relieving Devices', 'Testing and inspection of relief devices.'),
- r('api510', '7.4.2', 'Evaluation of Locally Corroded Areas', 'Averaging rules for locally thinned areas.'),
+ r('api510', '7.4.2', 'Evaluation of Locally Corroded Areas', 'Directs locally corroded areas to a fitness-for-service assessment.'),
  r('api510', '7.4.3', 'Evaluation of Pitting', 'When widely scattered pits may be ignored.'),
  r('api510', '7.4.6', 'Corroded Areas in Vessel Heads', 'Required thickness rules for corroded heads.'),
  r('api510', '8.1.5', 'Defect Repairs', 'Repairing cracks and other defects.'),

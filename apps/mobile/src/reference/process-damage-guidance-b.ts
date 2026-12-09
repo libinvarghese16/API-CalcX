@@ -31,7 +31,7 @@ export const processGuidanceB: Record<string, DamageGuidance> = {
    "Hydrotest or leak test bundles after cleaning.",
   ],
   api571: ["3.20"],
-  references: ["API RP 572 §10.4.2, Annex A", "API 510 §5.12"],
+  references: ["API RP 572 10.4.2, Annex A", "API 510 5.12"],
  },
  'boiler-water': {
   kind: "Corrosion — boiler water and condensate",
@@ -60,7 +60,7 @@ export const processGuidanceB: Record<string, DamageGuidance> = {
    "Monitor water chemistry: oxygen, pH and iron transport.",
   ],
   api571: ["3.9"],
-  references: ["API RP 574 §7.4.4", "API RP 572 §10.3.2"],
+  references: ["API RP 574 7.4.4", "API RP 572 10.3.2"],
  },
  sulfidation: {
   kind: "Corrosion — high temperature",
@@ -86,11 +86,11 @@ export const processGuidanceB: Record<string, DamageGuidance> = {
   ],
   inspection: [
    "UT thickness at CMLs with extra coverage on each component; radiography.",
-   "Material verification of carbon steel components in sulfidation service (API 570 §5.12.2; API RP 939-C).",
-   "Material verification by silicon analysis where required (API 570 §5.12.2).",
+   "Material verification of carbon steel components in sulfidation service (API 570 5.12.2; API RP 939-C).",
+   "Material verification by silicon analysis where required (API 570 5.12.2).",
   ],
   api571: ["3.61"],
-  references: ["API 570 §5.12.2", "API RP 939-C", "API RP 578"],
+  references: ["API 570 5.12.2", "API RP 939-C", "API RP 578"],
  },
  h2h2s: {
   kind: "Corrosion — high temperature with hydrogen",
@@ -120,7 +120,7 @@ export const processGuidanceB: Record<string, DamageGuidance> = {
    "Monitor process temperatures against IOWs.",
   ],
   api571: ["3.35"],
-  references: ["API RP 572 §10.3.2", "API RP 574 §7.4.4"],
+  references: ["API RP 572 10.3.2", "API RP 574 7.4.4"],
  },
  naphthenic: {
   kind: "Corrosion — high temperature",
@@ -150,7 +150,7 @@ export const processGuidanceB: Record<string, DamageGuidance> = {
    "Monitor crude acid number and temperatures.",
   ],
   api571: ["3.46"],
-  references: ["API RP 574 §7.4.4"],
+  references: ["API RP 574 7.4.4"],
  },
  htha: {
   kind: "Metallurgical — hydrogen attack",
@@ -180,7 +180,7 @@ export const processGuidanceB: Record<string, DamageGuidance> = {
    "Monitor operating temperatures and hydrogen partial pressure.",
   ],
   api571: ["3.36"],
-  references: ["API RP 941", "API RP 572 §10.4.4"],
+  references: ["API RP 941", "API RP 572 10.4.4"],
  },
  creep: {
   kind: "Metallurgical — creep",
@@ -210,7 +210,7 @@ export const processGuidanceB: Record<string, DamageGuidance> = {
    "Thermocouples on hot spots and temperature records.",
   ],
   api571: ["3.23"],
-  references: ["API RP 574 §7.5.6, §10.1.7", "API RP 572 §10.4.4"],
+  references: ["API RP 574 7.5.6, 10.1.7", "API RP 572 10.4.4"],
  },
  temper: {
   kind: "Metallurgical — embrittlement",
@@ -239,7 +239,7 @@ export const processGuidanceB: Record<string, DamageGuidance> = {
    "NDE to find flaws before start-up after repairs.",
   ],
   api571: ["3.63"],
-  references: ["API 510 §5.8.7", "API RP 572 §10.4.4"],
+  references: ["API 510 5.8.7", "API RP 572 10.4.4"],
  },
  polythionic: {
   kind: "Cracking — stress corrosion",
@@ -267,7 +267,7 @@ export const processGuidanceB: Record<string, DamageGuidance> = {
    "Check that shut-down protection was applied before opening.",
   ],
   api571: ["3.52"],
-  references: ["NACE SP0170", "API RP 572 §10.3.2"],
+  references: ["NACE SP0170", "API RP 572 10.3.2"],
  },
  'hydrogen-embrittlement': {
   kind: "Cracking — hydrogen",
@@ -296,7 +296,7 @@ export const processGuidanceB: Record<string, DamageGuidance> = {
    "Hardness testing of welds and bolting.",
   ],
   api571: ["3.40"],
-  references: ["API RP 577", "API RP 572 §10.3.2"],
+  references: ["API RP 577", "API RP 572 10.3.2"],
  },
  dmw: {
   kind: "Cracking — dissimilar welds",
@@ -323,7 +323,7 @@ export const processGuidanceB: Record<string, DamageGuidance> = {
    "UT, phased array or radiography of the fusion line.",
   ],
   api571: ["3.26"],
-  references: ["API RP 577", "API RP 574 §10.3.1"],
+  references: ["API RP 577", "API RP 574 10.3.1"],
  },
  refractory: {
   kind: "Protection system — refractory",
@@ -350,7 +350,7 @@ export const processGuidanceB: Record<string, DamageGuidance> = {
    "Visual inspection and hammer testing when opened.",
   ],
   api571: ["3.53"],
-  references: ["API RP 572 §5.3.2, §10.3.5", "API RP 574 §10.1.7"],
+  references: ["API RP 572 5.3.2, 10.3.5", "API RP 574 10.1.7"],
  },
  dealloying: {
   kind: "Corrosion — selective leaching",
@@ -378,7 +378,7 @@ export const processGuidanceB: Record<string, DamageGuidance> = {
    "Visual check for colour change.",
   ],
   api571: ["3.24"],
-  references: ["API RP 572 §10.4.2, Annex A"],
+  references: ["API RP 572 10.4.2, Annex A"],
  },
  distortion: {
   kind: "Structural — deformation",
@@ -400,7 +400,7 @@ export const processGuidanceB: Record<string, DamageGuidance> = {
   mitigation: [
    "Maintain supports and spring settings and correct misalignment.",
    "Protect equipment against vacuum.",
-   "Carry out a stress analysis where needed (API 570 §7.8).",
+   "Carry out a stress analysis where needed (API 570 7.8).",
   ],
   inspection: [
    "External visual inspection of alignment and supports.",
@@ -408,7 +408,7 @@ export const processGuidanceB: Record<string, DamageGuidance> = {
    "Check deformed areas for cracks.",
   ],
   api571: [],
-  references: ["API 570 §5.5.5, §7.8", "API RP 574 §10.1.3, §10.1.4", "API RP 572 §10.2.2, §10.4.3"],
+  references: ["API 570 5.5.5, 7.8", "API RP 574 10.1.3, 10.1.4", "API RP 572 10.2.2, 10.4.3"],
  },
  cracks: {
   kind: "Observed condition — cracks and leaks",
@@ -434,10 +434,10 @@ export const processGuidanceB: Record<string, DamageGuidance> = {
   inspection: [
    "MT, PT, eddy current or ACFM for surface cracks.",
    "UT, phased array or TOFD for sizing; radiography for butt welds.",
-   "In-service weld inspection per API 570 §5.14 and API 510 §5.10; NDE of repairs per API 510 §8.7 and API 570 §8.2.7.",
+   "In-service weld inspection per API 570 5.14 and API 510 5.10; NDE of repairs per API 510 8.7 and API 570 8.2.7.",
   ],
   api571: [],
-  references: ["API 570 §5.14, Section 8", "API 510 §5.10, Section 8", "API RP 577"],
+  references: ["API 570 5.14, Section 8", "API 510 5.10, Section 8", "API RP 577"],
  },
  coating: {
   kind: "Protection system — coatings, linings and cladding",
@@ -459,7 +459,7 @@ export const processGuidanceB: Record<string, DamageGuidance> = {
   mitigation: [
    "Select suitable systems and control surface preparation and application.",
    "Repair defects promptly.",
-   "Follow API 510 §8.3.4 for overlay and cladding repairs.",
+   "Follow API 510 8.3.4 for overlay and cladding repairs.",
   ],
   inspection: [
    "Visual inspection, holiday and adhesion testing.",
@@ -467,7 +467,7 @@ export const processGuidanceB: Record<string, DamageGuidance> = {
    "Check the base metal behind every defect.",
   ],
   api571: [],
-  references: ["API 510 §8.3.4", "API RP 572 §5.3.2, §10.3.5, §10.3.6", "API RP 574 §5.3.2, §7.5.4"],
+  references: ["API 510 8.3.4", "API RP 572 5.3.2, 10.3.5, 10.3.6", "API RP 574 5.3.2, 7.5.4"],
  },
  wear: {
   kind: "Mechanical — wear and fretting",
@@ -495,7 +495,7 @@ export const processGuidanceB: Record<string, DamageGuidance> = {
    "Eddy current of tubes at baffles.",
   ],
   api571: [],
-  references: ["API RP 574 §7.4.5, §7.4.6", "API RP 572 §10.4.3"],
+  references: ["API RP 574 7.4.5, 7.4.6", "API RP 572 10.4.3"],
  },
  blockage: {
   kind: "Functional — fouling and blockage",
@@ -520,11 +520,11 @@ export const processGuidanceB: Record<string, DamageGuidance> = {
   ],
   inspection: [
    "Visual inspection when opened.",
-   "PRD inspection and testing (API 570 §6.7; API 510 §6.6).",
+   "PRD inspection and testing (API 570 6.7; API 510 6.6).",
    "Performance monitoring.",
   ],
   api571: [],
-  references: ["API 570 §6.7", "API 510 §6.6", "API RP 576", "API RP 572 Annex B"],
+  references: ["API 570 6.7", "API 510 6.6", "API RP 576", "API RP 572 Annex B"],
  },
  fire: {
   kind: "Damage from fire or overheating",
@@ -552,7 +552,7 @@ export const processGuidanceB: Record<string, DamageGuidance> = {
    "Dimensional checks and NDE of welds and flanges.",
   ],
   api571: [],
-  references: ["API 570 §7.7", "API 510 §7.5", "API RP 574 §10.6.2", "API RP 572 §10.4.4"],
+  references: ["API 570 7.7", "API 510 7.5", "API RP 574 10.6.2", "API RP 572 10.4.4"],
  },
  freeze: {
   kind: "Mechanical — freezing",
@@ -580,7 +580,7 @@ export const processGuidanceB: Record<string, DamageGuidance> = {
    "Visual and leak checks after cold spells, focusing on deadlegs, drains and low points.",
   ],
   api571: [],
-  references: ["API RP 574 §7.5.8"],
+  references: ["API RP 574 7.5.8"],
  },
  'joint-leak': {
   kind: "Functional — flanged joint integrity",
@@ -605,11 +605,11 @@ export const processGuidanceB: Record<string, DamageGuidance> = {
    "Fix misalignment and excessive loads; replace corroded bolting.",
   ],
   inspection: [
-   "Visual inspection of joints and bolting (API 570 §5.15; API 510 §5.11).",
+   "Visual inspection of joints and bolting (API 570 5.15; API 510 5.11).",
    "Check gasket faces when opened.",
    "Check bolt engagement and stud condition.",
   ],
   api571: [],
-  references: ["API 570 §5.15", "API 510 §5.11", "ASME PCC-1", "API RP 574 §10.2.3"],
+  references: ["API 570 5.15", "API 510 5.11", "ASME PCC-1", "API RP 574 10.2.3"],
  },
 };

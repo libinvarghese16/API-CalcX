@@ -32,11 +32,11 @@ export const processGuidanceA: Record<string, DamageGuidance> = {
   inspection: [
    "UT thickness at condition monitoring locations (CMLs) chosen for the expected mechanism; radiography for small-bore and insulated lines.",
    "Scanning (automated UT, phased array, profile radiography) where loss is localized and spot readings can miss it.",
-   "Calculate short- and long-term corrosion rates and remaining life, and set intervals from them (API 570 §7.1–7.2; API 510 §7.1–7.2).",
+   "Calculate short- and long-term corrosion rates and remaining life, and set intervals from them (API 570 7.1–7.2; API 510 7.1–7.2).",
    "Corrosion probes, coupons and process monitoring between inspections.",
   ],
   api571: [],
-  references: ["API 570 §5.4, §5.6, §7.1", "API 510 §5.4, §5.6, §7.1, §7.4", "API RP 574 §7.3", "API RP 572 §10.4.1"],
+  references: ["API 570 5.4, 5.6, 7.1", "API 510 5.4, 5.6, 7.1, 7.4", "API RP 574 7.3", "API RP 572 10.4.1"],
  },
  atmospheric: {
   kind: "Corrosion — external",
@@ -66,7 +66,7 @@ export const processGuidanceA: Record<string, DamageGuidance> = {
    "Record coating condition to plan maintenance painting.",
   ],
   api571: ["3.8"],
-  references: ["API 570 §5.5.5, §6.4", "API 510 §5.5.4, §6.4", "API RP 574 §10.1.6", "API RP 572 §10.2.2"],
+  references: ["API 570 5.5.5, 6.4", "API 510 5.5.4, 6.4", "API RP 574 10.1.6", "API RP 572 10.2.2"],
  },
  soil: {
   kind: "Corrosion — soil side",
@@ -91,12 +91,12 @@ export const processGuidanceA: Record<string, DamageGuidance> = {
    "Use suitable backfill that does not damage the coating.",
   ],
   inspection: [
-   "Above-grade surveillance, pipe-to-soil potential and close-interval surveys, and coating holiday surveys (API 570 §9.2).",
+   "Above-grade surveillance, pipe-to-soil potential and close-interval surveys, and coating holiday surveys (API 570 9.2).",
    "Excavate at the soil-to-air interface and at indications; guided-wave UT or in-line inspection where possible.",
-   "Pressure or leak testing to the intervals in API 570 §9.2.6.",
+   "Pressure or leak testing to the intervals in API 570 9.2.6.",
   ],
   api571: ["3.57"],
-  references: ["API 570 Section 9", "API RP 574 §7.4.3, §7.4.8"],
+  references: ["API 570 Section 9", "API RP 574 7.4.3, 7.4.8"],
  },
  mic: {
   kind: "Corrosion — biological",
@@ -126,7 +126,7 @@ export const processGuidanceA: Record<string, DamageGuidance> = {
    "Visual inspection of exchanger heads and vessel bottoms when opened.",
   ],
   api571: ["3.45"],
-  references: ["API RP 574 §7.4.2", "API RP 572 §10.3.6"],
+  references: ["API RP 574 7.4.2", "API RP 572 10.3.6"],
  },
  concentration: {
   kind: "Corrosion — localized",
@@ -157,7 +157,7 @@ export const processGuidanceA: Record<string, DamageGuidance> = {
    "Check under deposits after cleaning; record pit depth and density.",
   ],
   api571: ["3.19"],
-  references: ["API RP 574 §7.4.5, §10.2.3", "API RP 572 §10.3.6, §10.3.7"],
+  references: ["API RP 574 7.4.5, 10.2.3", "API RP 572 10.3.6, 10.3.7"],
  },
  cui: {
   kind: "Corrosion — under insulation",
@@ -183,12 +183,12 @@ export const processGuidanceA: Record<string, DamageGuidance> = {
    "Use low-chloride insulation on stainless steel.",
   ],
   inspection: [
-   "Prioritise susceptible locations and set extent per API 570 §5.8 and §6.4, API 510 §5.5.6.",
+   "Prioritise susceptible locations and set extent per API 570 5.8 and 6.4, API 510 5.5.6.",
    "Screen with profile radiography, pulsed eddy current, guided-wave UT, infrared or neutron backscatter; confirm with UT after stripping.",
    "Strip at penetrations, supports, terminations, low points and damaged jacketing.",
   ],
   api571: ["3.22"],
-  references: ["API 570 §5.8, §6.4", "API 510 §5.5.6", "API RP 574 §7.5.1, §10.1.8", "API RP 583"],
+  references: ["API 570 5.8, 6.4", "API 510 5.5.6", "API RP 574 7.5.1, 10.1.8", "API RP 583"],
  },
  galvanic: {
   kind: "Corrosion — dissimilar metals",
@@ -219,7 +219,7 @@ export const processGuidanceA: Record<string, DamageGuidance> = {
    "Include dissimilar-metal joints as CMLs where the anodic part carries pressure.",
   ],
   api571: ["3.31"],
-  references: ["API RP 574 §7.4.4", "API RP 572 §10.3.2"],
+  references: ["API RP 574 7.4.4", "API RP 572 10.3.2"],
  },
  erosion: {
   kind: "Corrosion — flow assisted",
@@ -250,7 +250,7 @@ export const processGuidanceA: Record<string, DamageGuidance> = {
    "Inspect impingement plates and wear liners when opened.",
   ],
   api571: ["3.27"],
-  references: ["API 570 §5.4.2", "API RP 574 §7.5.2", "API RP 572 §10.3.2"],
+  references: ["API 570 5.4.2", "API RP 574 7.5.2", "API RP 572 10.3.2"],
  },
  cavitation: {
   kind: "Mechanical — cavitation",
@@ -280,7 +280,7 @@ export const processGuidanceA: Record<string, DamageGuidance> = {
    "Review valve sizing and pressure drop where damage is found.",
   ],
   api571: ["3.16"],
-  references: ["API RP 574 §4.3, §10.2.4"],
+  references: ["API RP 574 4.3, 10.2.4"],
  },
  fatigue: {
   kind: "Cracking — mechanical and vibration",
@@ -305,13 +305,13 @@ export const processGuidanceA: Record<string, DamageGuidance> = {
    "Use full-penetration welds or improved weld profiles; avoid threaded joints in vibrating service.",
   ],
   inspection: [
-   "Vibration surveillance and monitoring of piping and small-bore connections (API 570 §5.5.6).",
+   "Vibration surveillance and monitoring of piping and small-bore connections (API 570 5.5.6).",
    "MT, PT or eddy current of socket welds and weld toes; UT or phased array for depth.",
    "Visual check for movement, loose supports, worn shoes and fretting marks.",
    "Assess vibration against screening criteria and follow up with strain or vibration measurement.",
   ],
   api571: ["3.43"],
-  references: ["API 570 §5.5.6, §6.6.1", "API RP 574 §7.5.5, §10.1.5", "API 510 §5.4"],
+  references: ["API 570 5.5.6, 6.6.1", "API RP 574 7.5.5, 10.1.5", "API 510 5.4"],
  },
  'corrosion-fatigue': {
   kind: "Cracking — environment assisted",
@@ -341,7 +341,7 @@ export const processGuidanceA: Record<string, DamageGuidance> = {
    "Track cycles and water chemistry to target inspection.",
   ],
   api571: ["3.21"],
-  references: ["API RP 574 §7.5.5", "API RP 572 §10.3.2"],
+  references: ["API RP 574 7.5.5", "API RP 572 10.3.2"],
  },
  thermal: {
   kind: "Cracking — thermal",
@@ -371,7 +371,7 @@ export const processGuidanceA: Record<string, DamageGuidance> = {
    "Thermocouples at mixing points to measure temperature fluctuations.",
   ],
   api571: ["3.64"],
-  references: ["API 570 §5.9", "API RP 574 §7.4.1", "API 510 §5.4"],
+  references: ["API 570 5.9", "API RP 574 7.4.1", "API 510 5.4"],
  },
  brittle: {
   kind: "Fracture — metallurgical",
@@ -391,18 +391,18 @@ export const processGuidanceA: Record<string, DamageGuidance> = {
    "The origin is usually a weld flaw, notch or existing crack.",
   ],
   mitigation: [
-   "Set minimum pressurization temperatures and test temperatures (API 570 §5.11.4; API 510 §5.8.7).",
+   "Set minimum pressurization temperatures and test temperatures (API 570 5.11.4; API 510 5.8.7).",
    "Use impact-tested materials for low-temperature service; remove flaws; apply PWHT where required.",
    "Use impact-tested welding procedures for repairs in low-temperature service.",
    "Review the brittle fracture risk after any change to lower-temperature service.",
   ],
   inspection: [
    "Not progressive: inspect to find flaws, especially after repairs and before pressure tests.",
-   "Verify materials and toughness records; consider the weld inspection requirements of API 510 §8.8.",
+   "Verify materials and toughness records; consider the weld inspection requirements of API 510 8.8.",
    "Verify impact test records for new and repair materials.",
   ],
   api571: ["3.11"],
-  references: ["API 570 §5.11.4", "API 510 §5.8.7, §8.8", "API RP 574 §7.5.7"],
+  references: ["API 570 5.11.4", "API 510 5.8.7, 8.8", "API RP 574 7.5.7"],
  },
  chloride: {
   kind: "Cracking — stress corrosion",
@@ -433,7 +433,7 @@ export const processGuidanceA: Record<string, DamageGuidance> = {
    "Visual check for staining, salt deposits and wet insulation on stainless equipment.",
   ],
   api571: ["3.17"],
-  references: ["API RP 574 §7.4.7, §7.5.3", "API RP 572 §10.3.2"],
+  references: ["API RP 574 7.4.7, 7.5.3", "API RP 572 10.3.2"],
  },
  'wet-h2s': {
   kind: "Cracking — sour service",
@@ -466,7 +466,7 @@ export const processGuidanceA: Record<string, DamageGuidance> = {
    "Hardness testing of repair welds; hydrogen flux monitoring.",
   ],
   api571: ["3.67"],
-  references: ["API 510 §5.4", "API RP 572 §10.3.2", "API RP 574 §7.5.3"],
+  references: ["API 510 5.4", "API RP 572 10.3.2", "API RP 574 7.5.3"],
  },
  caustic: {
   kind: "Corrosion and cracking — alkaline",
@@ -500,7 +500,7 @@ export const processGuidanceA: Record<string, DamageGuidance> = {
    "Inspect welds downstream of caustic injection points.",
   ],
   api571: ["3.14", "3.15"],
-  references: ["NACE SP0403", "API 570 §5.10", "API RP 574 §7.5.3"],
+  references: ["NACE SP0403", "API 570 5.10", "API RP 574 7.5.3"],
  },
  amine: {
   kind: "Corrosion and cracking — amine",
@@ -530,7 +530,7 @@ export const processGuidanceA: Record<string, DamageGuidance> = {
    "Trend amine analysis (loading, heat-stable salts, iron).",
   ],
   api571: ["3.2", "3.3"],
-  references: ["API RP 945", "API RP 572 §10.3.2", "API RP 574 §7.5.3"],
+  references: ["API RP 945", "API RP 572 10.3.2", "API RP 574 7.5.3"],
  },
  carbonate: {
   kind: "Cracking — alkaline carbonate",
@@ -559,7 +559,7 @@ export const processGuidanceA: Record<string, DamageGuidance> = {
    "Monitor water pH and carbonate.",
   ],
   api571: ["3.12"],
-  references: ["API RP 572 §10.3.2", "API RP 574 §7.5.3"],
+  references: ["API RP 572 10.3.2", "API RP 574 7.5.3"],
  },
  ethanol: {
   kind: "Cracking — stress corrosion",
@@ -590,7 +590,7 @@ export const processGuidanceA: Record<string, DamageGuidance> = {
    "Leak detection and visual checks at welds; follow API Bulletin 939-E.",
   ],
   api571: ["3.28"],
-  references: ["API Bulletin 939-E", "API RP 574 §7.5.3"],
+  references: ["API Bulletin 939-E", "API RP 574 7.5.3"],
  },
  'sour-water': {
   kind: "Corrosion — acidic sour water",
@@ -620,7 +620,7 @@ export const processGuidanceA: Record<string, DamageGuidance> = {
    "Corrosion probes, coupons and monitoring of water pH and composition.",
   ],
   api571: ["3.58"],
-  references: ["API 570 §5.4.2", "API RP 574 §7.4.4"],
+  references: ["API 570 5.4.2", "API RP 574 7.4.4"],
  },
  'ammonium-bisulfide': {
   kind: "Corrosion — alkaline sour water",
@@ -652,7 +652,7 @@ export const processGuidanceA: Record<string, DamageGuidance> = {
    "Track wash water rate, NH4HS concentration and velocity.",
   ],
   api571: ["3.5"],
-  references: ["API RP 932-B", "API RP 572 §A.4.2", "API RP 574 §7.4.1"],
+  references: ["API RP 932-B", "API RP 572 A.4.2", "API RP 574 7.4.1"],
  },
  'ammonium-chloride': {
   kind: "Corrosion — salt deposits",
@@ -683,7 +683,7 @@ export const processGuidanceA: Record<string, DamageGuidance> = {
    "Thermocouples to confirm metal temperature relative to the salt point, and monitoring of chloride and nitrogen levels.",
   ],
   api571: ["3.6"],
-  references: ["API 570 §5.10", "API RP 574 §7.4.1"],
+  references: ["API 570 5.10", "API RP 574 7.4.1"],
  },
  co2: {
   kind: "Corrosion — carbonic acid",
@@ -714,7 +714,7 @@ export const processGuidanceA: Record<string, DamageGuidance> = {
    "Corrosion probes and water chemistry monitoring.",
   ],
   api571: ["3.18"],
-  references: ["API RP 574 §7.4.4"],
+  references: ["API RP 574 7.4.4"],
  },
  acid: {
   kind: "Corrosion — acids",
@@ -736,7 +736,7 @@ export const processGuidanceA: Record<string, DamageGuidance> = {
   mitigation: [
    "Select alloys or linings for the acid and conditions.",
    "Control dilution and condensation points.",
-   "For HF alkylation, follow API RP 751 and the material controls in API 570 §5.12.3 and §5.16.",
+   "For HF alkylation, follow API RP 751 and the material controls in API 570 5.12.3 and 5.16.",
   ],
   inspection: [
    "UT scanning and radiography at dilution, condensation and turbulent points.",
@@ -744,6 +744,6 @@ export const processGuidanceA: Record<string, DamageGuidance> = {
    "Corrosion probes at critical points.",
   ],
   api571: ["3.37", "3.62", "3.38", "3.51", "3.7"],
-  references: ["API 570 §5.12.3, §5.16", "API RP 751", "API RP 574 §7.4.4"],
+  references: ["API 570 5.12.3, 5.16", "API RP 751", "API RP 574 7.4.4"],
  },
 };

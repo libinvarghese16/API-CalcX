@@ -59,7 +59,7 @@ export const damageGuidance: Record<string, DamageGuidance> = {
    "Use measured short- and long-term rates to set inspection intervals (API 653 Section 6) and remaining thickness projections (API 653 Section 4).",
   ],
   api571: [],
-  references: ["API 653 §4.3 (shell), §4.4 (bottom), §4.2 (roof), Section 6", "API RP 575", "API RP 651", "API RP 652"],
+  references: ["API 653 4.3 (shell), 4.4 (bottom), 4.2 (roof), Section 6", "API RP 575", "API RP 651", "API RP 652"],
  },
  atmospheric: {
   kind: "Corrosion — external",
@@ -89,13 +89,13 @@ export const damageGuidance: Record<string, DamageGuidance> = {
    "Use galvanized or corrosion-resistant fasteners and gratings, and replace corroded bolting before it loses capacity.",
   ],
   inspection: [
-   "Routine monthly visual walk-round by operations (API 653 §6.3.1) for coating damage, rust staining and leaks.",
-   "Formal external inspection by an authorized inspector (API 653 §6.3.2) with UT thickness and pit-depth measurement where loss is found.",
+   "Routine monthly visual walk-round by operations (API 653 6.3.1) for coating damage, rust staining and leaks.",
+   "Formal external inspection by an authorized inspector (API 653 6.3.2) with UT thickness and pit-depth measurement where loss is found.",
    "Look closely at crevices, under clips and platforms, at roof low points, nozzle necks, flange bolts and the chime.",
    "Grade and photograph coating condition (for example to ISO 4628 rust grades) to plan maintenance painting.",
   ],
   api571: ["3.8"],
-  references: ["API 653 §6.3", "API RP 575"],
+  references: ["API 653 6.3", "API RP 575"],
  },
  soil: {
   kind: "Corrosion — soil side",
@@ -128,10 +128,10 @@ export const damageGuidance: Record<string, DamageGuidance> = {
    "Out of service: floor scanning (MFL or similar) for underside indications with UT prove-up, plus coupons where underside data are needed.",
    "In service: CP surveys (tank-to-soil potentials against the API RP 651 criteria), permanent reference electrodes under the bottom, and rectifier checks.",
    "Robotic in-service floor inspection or acoustic emission screening where an out-of-service inspection is not yet due.",
-   "Project the soil-side rate (UPr) separately from the product-side rate (StPr) in the minimum remaining thickness calculation (API 653 §4.4.5).",
+   "Project the soil-side rate (UPr) separately from the product-side rate (StPr) in the minimum remaining thickness calculation (API 653 4.4.5).",
   ],
   api571: ["3.57"],
-  references: ["API 653 §4.4, §6.4", "API RP 651", "API TR 654", "API RP 575"],
+  references: ["API 653 4.4, 6.4", "API RP 651", "API TR 654", "API RP 575"],
  },
  mic: {
   kind: "Corrosion — biological",
@@ -167,7 +167,7 @@ export const damageGuidance: Record<string, DamageGuidance> = {
    "Confirm MIC with laboratory analysis of deposits rather than by appearance alone.",
   ],
   api571: ["3.45"],
-  references: ["API 653 §4.4", "API RP 575", "API RP 652"],
+  references: ["API 653 4.4", "API RP 575", "API RP 652"],
  },
  concentration: {
   kind: "Corrosion — localized",
@@ -202,7 +202,7 @@ export const damageGuidance: Record<string, DamageGuidance> = {
    "Check the water-line band on the shell with UT.",
   ],
   api571: ["3.19"],
-  references: ["API 653 §4.3, §4.4", "API RP 575"],
+  references: ["API 653 4.3, 4.4", "API RP 575"],
  },
  cui: {
   kind: "Corrosion — under insulation",
@@ -238,7 +238,7 @@ export const damageGuidance: Record<string, DamageGuidance> = {
    "Inspect the coating and the steel at every location where insulation is removed, and reinstate the cladding properly.",
   ],
   api571: ["3.22"],
-  references: ["API 653 §6.3", "API RP 583", "API RP 575"],
+  references: ["API 653 6.3", "API RP 583", "API RP 575"],
  },
  galvanic: {
   kind: "Corrosion — dissimilar metals",
@@ -305,7 +305,7 @@ export const damageGuidance: Record<string, DamageGuidance> = {
    "Track product solids and changes in pumping rate.",
   ],
   api571: ["3.27"],
-  references: ["API 653 §4.4", "API RP 575"],
+  references: ["API 653 4.4", "API RP 575"],
  },
  fatigue: {
   kind: "Cracking — mechanical",
@@ -340,7 +340,7 @@ export const damageGuidance: Record<string, DamageGuidance> = {
    "Vibration monitoring of mixers and attached piping.",
   ],
   api571: ["3.43"],
-  references: ["API 653 §4.3, §9", "API RP 575"],
+  references: ["API 653 4.3, 9", "API RP 575"],
  },
  'corrosion-fatigue': {
   kind: "Cracking — environment assisted",
@@ -372,7 +372,7 @@ export const damageGuidance: Record<string, DamageGuidance> = {
    "Check pits at weld toes in high-stress areas, not just pit depth.",
   ],
   api571: ["3.21"],
-  references: ["API 653 §4.3", "API RP 575"],
+  references: ["API 653 4.3", "API RP 575"],
  },
  brittle: {
   kind: "Fracture — metallurgical",
@@ -405,7 +405,7 @@ export const damageGuidance: Record<string, DamageGuidance> = {
    "Verify material identity and toughness from records or by testing coupons where unknown.",
   ],
   api571: ["3.11"],
-  references: ["API 653 Section 5", "API 650 §4.2", "API RP 575"],
+  references: ["API 653 Section 5", "API 650 4.2", "API RP 575"],
  },
  thermal: {
   kind: "Cracking — thermal",
@@ -437,7 +437,7 @@ export const damageGuidance: Record<string, DamageGuidance> = {
    "Record operating temperatures and heating cycles.",
   ],
   api571: ["3.64"],
-  references: ["API 653 §4.3", "API RP 575"],
+  references: ["API 653 4.3", "API RP 575"],
  },
  chloride: {
   kind: "Cracking — stress corrosion",
@@ -503,7 +503,7 @@ export const damageGuidance: Record<string, DamageGuidance> = {
    "Hardness testing of repair welds; hydrogen flux monitoring where useful.",
   ],
   api571: ["3.67"],
-  references: ["API 653 §4.3, §4.4", "API RP 575"],
+  references: ["API 653 4.3, 4.4", "API RP 575"],
  },
  caustic: {
   kind: "Corrosion and cracking — alkaline",
@@ -757,7 +757,7 @@ export const damageGuidance: Record<string, DamageGuidance> = {
    "Evaluate per API 653 Annex B (planar tilt, differential settlement, edge settlement, bottom depressions) and survey after any event.",
   ],
   api571: [],
-  references: ["API 653 §4.5, Annex B", "API 650 Annex B", "API RP 575"],
+  references: ["API 653 4.5, Annex B", "API 650 Annex B", "API RP 575"],
  },
  distortion: {
   kind: "Structural — deformation",
@@ -787,10 +787,10 @@ export const damageGuidance: Record<string, DamageGuidance> = {
   inspection: [
    "Visual inspection and measurement of plumbness, roundness, peaking and banding.",
    "3D laser scanning for complex deformation.",
-   "Assess against API 653 §4.3 and API 650 tolerances; check deformed areas for cracks with MT or UT.",
+   "Assess against API 653 4.3 and API 650 tolerances; check deformed areas for cracks with MT or UT.",
   ],
   api571: [],
-  references: ["API 653 §4.3", "API 650 §7.5", "API 2000", "API RP 575"],
+  references: ["API 653 4.3", "API 650 7.5", "API 2000", "API RP 575"],
  },
  cracks: {
   kind: "Observed condition — cracks and leaks",
@@ -821,7 +821,7 @@ export const damageGuidance: Record<string, DamageGuidance> = {
    "Examination and testing after repair per API 653 Section 12.",
   ],
   api571: [],
-  references: ["API 653 §4.3, Section 9, Section 12", "API 650 Section 8", "API RP 577", "API RP 575"],
+  references: ["API 653 4.3, Section 9, Section 12", "API 650 Section 8", "API RP 577", "API RP 575"],
  },
  concrete: {
   kind: "Civil — concrete deterioration",
@@ -849,10 +849,10 @@ export const damageGuidance: Record<string, DamageGuidance> = {
   inspection: [
    "Visual inspection with crack mapping and hammer sounding.",
    "Cover meter, half-cell potential, and chloride and carbonation testing of cores.",
-   "Settlement surveys alongside the concrete assessment (API 653 §4.5).",
+   "Settlement surveys alongside the concrete assessment (API 653 4.5).",
   ],
   api571: [],
-  references: ["API 653 §4.5", "ACI 562 / ACI 201.1R", "API RP 575"],
+  references: ["API 653 4.5", "ACI 562 / ACI 201.1R", "API RP 575"],
  },
  coating: {
   kind: "Protection system — coatings and linings",
@@ -883,7 +883,7 @@ export const damageGuidance: Record<string, DamageGuidance> = {
    "Hardness testing for FRP linings; check the steel beneath blisters for loss.",
   ],
   api571: [],
-  references: ["API RP 652", "API 653 §4.4", "API RP 575"],
+  references: ["API RP 652", "API 653 4.4", "API RP 575"],
  },
  wear: {
   kind: "Mechanical — wear and impact",
@@ -944,7 +944,7 @@ export const damageGuidance: Record<string, DamageGuidance> = {
    "Monthly rectifier readings and annual CP surveys; check leak detection ports.",
   ],
   api571: [],
-  references: ["API 2000", "API 653 §6.3, Annex C", "API RP 651", "API RP 575"],
+  references: ["API 2000", "API 653 6.3, Annex C", "API RP 651", "API RP 575"],
  },
  'seal-aging': {
   kind: "Functional — floating roof seals",

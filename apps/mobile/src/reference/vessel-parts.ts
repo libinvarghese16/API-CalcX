@@ -127,7 +127,7 @@ export const vesselParts: EquipmentPart[] = [
 
 export const vesselFocusNotes: Record<string, Record<string, string>> = {
  vshell: {
-  'metal-loss': "Place CMLs at liquid levels, feed and reflux zones, the bottom and near nozzles. Evaluate local thinning with the averaging rules of API 510 §7.4.2 and scattered pits with §7.4.3; in heads use §7.4.6.",
+  'metal-loss': "Place CMLs at liquid levels, feed and reflux zones, the bottom and near nozzles. Assess locally thinned areas by fitness-for-service methods as API 510 7.4.2 directs, widely scattered pits with the 7.4.3 criteria, and corroded areas in heads with 7.4.6.",
   atmospheric: "Check the shell at supports, platforms, attachment clips and coating damage, and where rainwater runs off.",
   cui: "Strip insulation at stiffening rings, nozzles, platform clips, the bottom head and damaged jacketing; the area above the skirt or saddles is a common hot spot.",
   erosion: "Check the shell opposite inlet nozzles and around distributors, and cone sections where flow changes direction.",
@@ -147,7 +147,7 @@ export const vesselFocusNotes: Record<string, Record<string, string>> = {
   htha: "Compare carbon and C-0.5Mo shells with API RP 941; use specialist UT on shell and welds where at risk.",
   creep: "Check for bulging and hot spots on hot shells, especially behind damaged refractory.",
   temper: "Follow the minimum pressurization temperature for Cr-Mo vessels during start-up.",
-  brittle: "Set the minimum test and pressurization temperature (API 510 §5.8.7) and inspect welds before tests (API 510 §8.8).",
+  brittle: "Set the minimum test and pressurization temperature (API 510 5.8.7) and inspect welds before tests (API 510 8.8).",
   thermal: "Check thick sections and junctions that see temperature swings.",
   fatigue: "Check cyclic-service vessels at nozzles, supports and other stress concentrations.",
   distortion: "Look for bulges, dents, out-of-roundness and vacuum damage.",
@@ -272,7 +272,7 @@ export const vesselFocusNotes: Record<string, Record<string, string>> = {
   'hydrogen-embrittlement': "Hard welds can crack from hydrogen; check repair hardness.",
   fatigue: "Nozzle and attachment welds in cyclic service crack at the toes.",
   thermal: "Welds at thickness changes and attachments crack under thermal cycling.",
-  brittle: "Weld flaws are the trigger for brittle fracture; inspect before pressure tests (API 510 §8.8).",
+  brittle: "Weld flaws are the trigger for brittle fracture; inspect before pressure tests (API 510 8.8).",
   creep: "Welds in the creep range crack first, especially at dissimilar joints.",
   htha: "Non-PWHT carbon steel welds in hot hydrogen service are the most susceptible to HTHA.",
   dmw: "Check the ferritic side of dissimilar welds at nozzles.",
@@ -282,7 +282,7 @@ export const vesselFocusNotes: Record<string, Record<string, string>> = {
   cracks: "Check repair welds and patch or lap band fillet welds for cracks; repairs often have higher residual stress.",
   'metal-loss': "Monitor the shell around and under temporary repairs; corrosion continues there.",
   concentration: "Crevices under lap bands and patches trap fluid; check edges.",
-  brittle: "Repairs to thick or low-temperature vessels change the brittle fracture assessment; follow API 510 §5.8.7 and §8.8.",
+  brittle: "Repairs to thick or low-temperature vessels change the brittle fracture assessment; follow API 510 5.8.7 and 8.8.",
  },
  vsupports: {
   thermal: "The skirt-to-head weld sees a temperature gradient; check it for cracks on hot or cycling vessels.",

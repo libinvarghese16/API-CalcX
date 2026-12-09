@@ -56,3 +56,37 @@ test('every clause reference exists in the code database with the same title', (
   assert.ok(p.id && (key.startsWith(parts === pipingParts ? 'api570' : 'api510') || key.startsWith(parts === pipingParts ? 'rp574' : 'rp572')), `${p.id} cites the right code family: ${key}`);
  }
 });
+
+import {readdirSync} from 'node:fs';
+import {assessmentCardsFor, processAssessmentCards} from '../src/reference/process-assessment.ts';
+
+test('assessment and repair cards are complete and cite clauses that exist in the code database', () => {
+ const nodes = new Map<string, {num: string; title: string}[]>();
+ const load = (code: string) => { if (!nodes.has(code)) nodes.set(code, JSON.parse(readFileSync(new URL(`../public/reference/codedb/codes/${code}.json`, import.meta.url), 'utf8')).nodes); return nodes.get(code)!; };
+ for (const [id, card] of Object.entries(processAssessmentCards)) {
+  assert.ok(card.title && card.clause && card.consideration.length > 80 && card.repair.length > 30, id);
+  assert.ok(card.checklist.length >= 3, `${id} checklist`);
+  assert.ok(card.sources.length > 0, `${id} sources`);
+  for (const source of card.sources) {
+   const [code, key] = source.split(':') as [string, string];
+   const found = load(code).some(n => n.num === key || n.title.startsWith(`${key} `) || n.title === key);
+   assert.ok(found, `${id} → ${source}`);
+  }
+  assert.ok(!/579/u.test(JSON.stringify(card)), `${id} must not cite API 579`);
+ }
+ const used = new Set<string>();
+ const all = processMechanisms.map(m => m.id);
+ for (const [kind, parts] of [['piping', pipingParts], ['vessel', vesselParts]] as const) for (const p of parts) {
+  const cards = assessmentCardsFor(kind, p.focus, p.mechanisms);
+  assert.ok(cards.length >= 4, p.id);
+  cards.forEach(id => used.add(id));
+  assessmentCardsFor(kind, p.focus, all).forEach(id => used.add(id));
+ }
+ assert.deepEqual([...used].sort(), Object.keys(processAssessmentCards).sort(), 'every card is reachable from a part');
+});
+
+test('article and clause numbers are shown without the section sign', () => {
+ const dir = new URL('../src/reference/', import.meta.url);
+ for (const file of readdirSync(dir)) if (/\.tsx?$/u.test(file)) assert.ok(!readFileSync(new URL(file, dir), 'utf8').includes('§'), file);
+ assert.ok(!readFileSync(new URL('../public/reference/codedb/index.html', import.meta.url), 'utf8').includes('§'));
+});

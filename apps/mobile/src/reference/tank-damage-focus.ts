@@ -80,7 +80,7 @@ export const tankDamageFocus: Record<TankFocusGroup, Record<string, string>> = {
   fatigue: "The annular ring and inside shell-to-bottom weld flex with every fill cycle (bottom rotation). Tanks with frequent cycles and thick lower courses are most prone to cracks at the inside weld toe.",
  },
  shell: {
-  'metal-loss': "Product side: the water line, the vapour space and the lower course in contact with water. External side: the bottom course near grade and under attachments. Evaluate per API 653 §4.3, including the critical-length averaging and widely scattered pit rules.",
+  'metal-loss': "Product side: the water line, the vapour space and the lower course in contact with water. External side: the bottom course near grade and under attachments. Evaluate per API 653 4.3, including the critical-length averaging and widely scattered pit rules.",
   atmospheric: "The lowest course at grade, areas under platforms, clips and wind girders, and behind lap patches trap water. Check rain run-off paths and coating at welds.",
   cui: "On insulated or heated tanks, look first at the bottom insulation termination, around nozzles and stiffening rings, at ladder clips and at cladding seams.",
   mic: "Mainly the lower course in contact with the water bottom, the water line, and under internal attachments where water stands.",
@@ -115,7 +115,7 @@ export const tankDamageFocus: Record<TankFocusGroup, Record<string, string>> = {
   coating: "Coating breaks down first at edges, bolts and welds. Gratings and stairs often rely on galvanizing, which is consumed quickly in marine environments.",
  },
  roof: {
-  'metal-loss': "Roof plates corrode from the underside (vapour-space condensate, H2S) and from the top where water ponds. Check thickness near the shell and in low spots, and apply the API 653 §4.2 roof plate criterion; any hole needs repair regardless of the average.",
+  'metal-loss': "Roof plates corrode from the underside (vapour-space condensate, H2S) and from the top where water ponds. Check thickness near the shell and in low spots, and apply the API 653 4.2 roof plate criterion; any hole needs repair regardless of the average.",
   atmospheric: "Ponding water on flat areas, rainwater around nozzles and hatches, and the curb angle are the usual spots. Touch up coating along walkways.",
   cui: "On insulated roofs of heated tanks, water enters at nozzles, hatches and cladding seams. Corrosion is often hidden at the roof-to-shell junction.",
   mic: "Uncommon on roofs, but possible where condensate and deposits stay wet in the vapour space.",
