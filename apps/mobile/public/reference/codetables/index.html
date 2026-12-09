@@ -145,6 +145,9 @@ html,body{background:var(--bg)}
 body.embed .side,body.embed .topbar,body.embed .wrap > .eyebrow,body.embed .wrap > h1{display:none!important}
 body.embed .wrap{padding:14px clamp(10px,2vw,22px) 40px;max-width:none}
 body.embed .controls{top:0;margin-top:10px}
+body.embed .field{min-width:0;max-width:100%}
+body.embed .field select,body.embed .field input{max-width:100%;min-width:0;width:100%}
+@media(max-width:600px){body.embed .controls .field{flex:1 1 100%}}
 .ct-veil{position:fixed;inset:0;z-index:300;display:grid;place-items:center;background:var(--bg);color:var(--text-soft);font:13px Inter,system-ui,sans-serif}
 </style>
 </head>
