@@ -5,6 +5,8 @@ import { AdminApiError, adminRequest } from "./admin-api.ts";
 import { isNativeAuthentication } from "./auth-config.ts";
 import { accessTierFor } from "./access-policy.ts";
 import type { AccessTier } from "./access-policy.ts";
+import { ACCESS_REFRESH_EVENT } from "./notifications.ts";
+import type { AccessRequestStatus } from "./notifications.ts";
 
 export interface AccountAccessState {
   /** guest: not signed in · checking: first server check running · ready: server answered · unavailable: no answer (free tier) · blocked: disabled account */
@@ -13,9 +15,13 @@ export interface AccountAccessState {
   paidAccess: boolean | null;
   tier: AccessTier;
   message: string;
+  /** Owner only: unread notifications (sign-ins, new accounts, access requests). */
+  unreadNotifications: number;
+  /** Signed-in non-owner: their access request, if any. */
+  request: AccessRequestStatus | null;
 }
 
-const guestAccess: AccountAccessState = { status: "guest", owner: false, paidAccess: null, tier: "free", message: "" };
+const guestAccess: AccountAccessState = { status: "guest", owner: false, paidAccess: null, tier: "free", message: "", unreadNotifications: 0, request: null };
 const AccountAccessContext = createContext<AccountAccessState>(guestAccess);
 export const useAccountAccess = () => useContext(AccountAccessContext);
 
@@ -29,25 +35,28 @@ export function useAccountAccessState(authentication: AuthenticationSession): Ac
   useEffect(() => {
     if (!uid) { setAccess(guestAccess); return undefined; }
     let active = true;
-    setAccess({ status: "checking", owner: false, paidAccess: null, tier: "free", message: "" });
+    setAccess({ status: "checking", owner: false, paidAccess: null, tier: "free", message: "", unreadNotifications: 0, request: null });
     if (isNativeAuthentication) {
       // The native wrapper has no server access check yet: stay on the free tier.
-      setAccess({ status: "unavailable", owner: false, paidAccess: null, tier: "free", message: "" });
+      setAccess({ status: "unavailable", owner: false, paidAccess: null, tier: "free", message: "", unreadNotifications: 0, request: null });
       return undefined;
     }
     const check = async () => {
       try {
-        const result = await adminRequest<{ owner: boolean; paidAccess: boolean | null }>("access");
+        const result = await adminRequest<{ owner: boolean; paidAccess: boolean | null; notifications?: { unread?: number }; request?: AccessRequestStatus | null }>("access");
         if (!active) return;
-        setAccess({ status: "ready", owner: result.owner === true, paidAccess: typeof result.paidAccess === "boolean" ? result.paidAccess : null, tier: accessTierFor(result), message: "" });
+        const unread = Number(result.notifications?.unread);
+        setAccess({ status: "ready", owner: result.owner === true, paidAccess: typeof result.paidAccess === "boolean" ? result.paidAccess : null, tier: accessTierFor(result), message: "",
+          unreadNotifications: result.owner === true && Number.isFinite(unread) && unread > 0 ? unread : 0,
+          request: result.owner !== true && result.request && typeof result.request === "object" ? result.request : null });
       } catch (error) {
         if (!active) return;
         if (error instanceof AdminApiError && error.status === 403) {
-          setAccess({ status: "blocked", owner: false, paidAccess: null, tier: "free", message: error.message });
+          setAccess({ status: "blocked", owner: false, paidAccess: null, tier: "free", message: error.message, unreadNotifications: 0, request: null });
           return;
         }
         // Server unreachable or not configured: keep a confirmed tier from an earlier check, otherwise free.
-        setAccess((previous) => previous.status === "ready" ? previous : { status: "unavailable", owner: false, paidAccess: null, tier: "free", message: "" });
+        setAccess((previous) => previous.status === "ready" ? previous : { status: "unavailable", owner: false, paidAccess: null, tier: "free", message: "", unreadNotifications: 0, request: null });
       }
     };
     // Each check also tells the server this account is online, so only check while the app is on screen.
@@ -56,8 +65,9 @@ export function useAccountAccessState(authentication: AuthenticationSession): Ac
     const focus = () => void check();
     const visible = () => { if (document.visibilityState === "visible") void check(); };
     window.addEventListener("focus", focus);
+    window.addEventListener(ACCESS_REFRESH_EVENT, focus);
     document.addEventListener("visibilitychange", visible);
-    return () => { active = false; window.clearInterval(timer); window.removeEventListener("focus", focus); document.removeEventListener("visibilitychange", visible); };
+    return () => { active = false; window.clearInterval(timer); window.removeEventListener("focus", focus); window.removeEventListener(ACCESS_REFRESH_EVENT, focus); document.removeEventListener("visibilitychange", visible); };
   }, [uid]);
   return access;
 }

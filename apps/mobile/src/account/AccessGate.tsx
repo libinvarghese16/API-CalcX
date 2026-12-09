@@ -31,6 +31,7 @@ export function AccessGate({ authentication, onContinueAsGuest }: AccessGateProp
           <p className="eyebrow">Account access</p>
           <h1 id="access-gate-title">Sign in to continue.</h1>
           <p>Sign in with Google or your email. Saved projects follow your account to any device once full access is active.</p>
+          <p className="access-gate-newcomer"><strong>New here?</strong> Create an account with Google, Apple or email, then tap <strong>Request full access</strong> on the Home page. The owner is notified and reviews your request.</p>
         </div>
 
         <div className="access-gate-providers">

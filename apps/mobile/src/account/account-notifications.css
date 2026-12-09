@@ -1,0 +1,69 @@
+/* Owner notification bell and panel */
+.notification-bell { position: relative; }
+.notification-badge { position: absolute; top: -6px; right: -6px; min-width: 19px; height: 19px; padding: 0 5px; display: grid; place-items: center; border-radius: 999px; background: #d92d20; color: #fff; font-size: 10px; font-weight: 800; line-height: 1; border: 2px solid var(--surface); box-sizing: border-box; }
+.notification-panel { width: min(560px, 100%); }
+.notification-intro { margin: -8px 0 16px; color: var(--text-soft); font-size: 12px; line-height: 1.5; }
+.notification-empty { color: var(--text-soft); }
+.notification-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
+.notification-item { display: grid; grid-template-columns: 36px minmax(0, 1fr); gap: 12px; padding: 12px; border: 1px solid var(--line); border-radius: 13px; background: var(--surface); }
+.notification-item.is-unread { border-color: color-mix(in srgb, var(--primary) 40%, var(--line)); background: color-mix(in srgb, var(--primary-soft) 55%, var(--surface)); }
+.notification-item strong { display: flex; align-items: center; gap: 8px; font-size: 13px; }
+.notification-item p { margin: 3px 0; color: var(--text-soft); font-size: 12.5px; line-height: 1.45; overflow-wrap: anywhere; }
+.notification-item small { color: var(--text-faint); font-size: 11px; }
+.notification-new { padding: 1px 7px; border-radius: 999px; background: var(--primary); color: #fff; font-size: 9.5px; font-weight: 750; letter-spacing: .04em; text-transform: uppercase; }
+.notification-icon { width: 36px; height: 36px; display: grid; place-items: center; border-radius: 10px; color: var(--primary); background: var(--primary-soft); }
+.notification-icon.is-new-account { color: #067647; background: color-mix(in srgb, #12b76a 16%, var(--surface)); }
+.notification-icon.is-access-request { color: #b54708; background: color-mix(in srgb, #f79009 16%, var(--surface)); }
+.text-link-button { display: inline-block; margin-top: 6px; padding: 0; border: 0; background: none; color: var(--primary); font: inherit; font-size: 12px; font-weight: 650; cursor: pointer; text-decoration: underline; text-underline-offset: 3px; }
+.notification-panel .modal-actions .primary-button, .notification-panel .modal-actions .secondary-button { width: auto; margin: 0; display: inline-flex; align-items: center; gap: 7px; }
+
+/* Access request card (free plan) */
+.access-request-card { display: grid; gap: 12px; }
+.access-request-card > p { margin: 0; color: var(--text-soft); font-size: 13px; line-height: 1.55; }
+.access-request-head { display: flex; align-items: center; gap: 12px; }
+.access-request-head .eyebrow { margin-bottom: 4px; }
+.access-request-head h2 { margin: 0; }
+.access-request-icon { width: 40px; height: 40px; flex: none; display: grid; place-items: center; border-radius: 12px; color: var(--primary); background: var(--primary-soft); }
+.access-request-status { display: flex; gap: 10px; padding: 12px 14px; border: 1px solid var(--line); border-radius: 12px; }
+.access-request-status strong { font-size: 13px; }
+.access-request-status p { margin: 3px 0 0; color: var(--text-soft); font-size: 12.5px; line-height: 1.5; }
+.access-request-status > svg { flex: none; margin-top: 1px; }
+.access-request-status.is-pending { border-color: color-mix(in srgb, #f79009 45%, var(--line)); background: color-mix(in srgb, #f79009 9%, var(--surface)); }
+.access-request-status.is-pending > svg { color: #b54708; }
+.access-request-status.is-approved { border-color: color-mix(in srgb, #12b76a 45%, var(--line)); background: color-mix(in srgb, #12b76a 9%, var(--surface)); }
+.access-request-status.is-approved > svg { color: #067647; }
+.access-request-status.is-declined { border-color: color-mix(in srgb, #d92d20 40%, var(--line)); background: color-mix(in srgb, #d92d20 7%, var(--surface)); }
+.access-request-status.is-declined > svg { color: #b42318; }
+.access-request-form { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+.access-request-form .access-request-message, .access-request-form .access-request-actions, .access-request-form .access-request-error { grid-column: 1 / -1; }
+.access-request-message small { justify-self: end; }
+.access-request-error { margin: 0; color: #b42318; font-size: 12.5px; }
+.access-request-actions { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 9px; }
+.access-request-actions .primary-button, .access-request-actions .secondary-button { width: auto; margin: 0; display: inline-flex; align-items: center; justify-content: center; gap: 7px; grid-column: auto; }
+.access-request-sent { color: #067647; font-weight: 650; }
+.access-request-card.is-compact { margin-bottom: 18px; }
+@media (max-width: 640px) {
+  .access-request-form { grid-template-columns: 1fr; }
+  .access-request-actions { justify-content: stretch; }
+  .access-request-actions .primary-button, .access-request-actions .secondary-button { flex: 1 1 auto; }
+}
+
+/* Access requests inside Account management */
+.admin-requests { display: grid; gap: 10px; margin: 6px 0 18px; }
+.admin-request-card { padding: 14px; border: 1px solid var(--line); border-radius: 13px; background: var(--surface); }
+.admin-request-card.is-pending { border-color: color-mix(in srgb, #f79009 45%, var(--line)); }
+.admin-request-card h3 { margin: 0 0 4px; font-size: 14px; }
+.admin-request-card p { margin: 3px 0; color: var(--text-soft); font-size: 12.5px; line-height: 1.5; overflow-wrap: anywhere; white-space: pre-line; }
+.admin-request-state { display: inline-block; margin-left: 6px; padding: 1px 8px; border-radius: 999px; font-size: 10px; font-weight: 750; text-transform: uppercase; letter-spacing: .04em; background: var(--surface-soft); color: var(--text-soft); }
+.admin-request-state.is-pending { background: color-mix(in srgb, #f79009 16%, var(--surface)); color: #b54708; }
+.admin-request-state.is-approved { background: color-mix(in srgb, #12b76a 16%, var(--surface)); color: #067647; }
+.admin-request-state.is-declined { background: color-mix(in srgb, #d92d20 12%, var(--surface)); color: #b42318; }
+.admin-request-actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; }
+.admin-request-actions .primary-button, .admin-request-actions .secondary-button, .admin-request-actions .danger-button { width: auto; margin: 0; grid-column: auto; }
+.admin-request-decline { display: grid; gap: 8px; margin-top: 10px; }
+:root[data-theme="dark"] .notification-icon.is-new-account, :root[data-theme="dark"] .access-request-status.is-approved > svg, :root[data-theme="dark"] .admin-request-state.is-approved, :root[data-theme="dark"] .access-request-sent { color: #47cd89; }
+:root[data-theme="dark"] .notification-icon.is-access-request, :root[data-theme="dark"] .access-request-status.is-pending > svg, :root[data-theme="dark"] .admin-request-state.is-pending { color: #fdb022; }
+:root[data-theme="dark"] .access-request-status.is-declined > svg, :root[data-theme="dark"] .admin-request-state.is-declined, :root[data-theme="dark"] .access-request-error { color: #f97066; }
+.access-request-message textarea { width: 100%; min-height: 86px; box-sizing: border-box; padding: 11px 12px; border: 1px solid var(--line); border-radius: 11px; color: var(--text); background: var(--surface-soft); font: inherit; font-size: 13px; line-height: 1.5; resize: vertical; }
+.access-request-message textarea:focus { outline: 2px solid color-mix(in srgb, var(--primary) 45%, transparent); outline-offset: 1px; border-color: var(--primary); }
+.notification-item .text-link-button { display: block; margin-top: 8px; }

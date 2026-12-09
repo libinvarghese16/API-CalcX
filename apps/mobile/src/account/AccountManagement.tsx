@@ -6,6 +6,9 @@ import type { ManagedUser, PinSession } from "./admin-api.ts";
 import type { AuthenticationUser } from "./auth-model.ts";
 import { isNativeAuthentication } from "./auth-config.ts";
 import { OwnerPinForm } from "./OwnerPinForm.tsx";
+import { OPEN_MANAGEMENT_EVENT, REQUEST_LIMITS, requestAccessRefresh, takeManagementOpenRequest, timeAgo } from "./notifications.ts";
+import type { ManagedAccessRequest } from "./notifications.ts";
+import "./account-notifications.css";
 
 export function AccountManagement({ user }: { user: AuthenticationUser | null }) {
   const [open, setOpen] = useState(false);
@@ -21,8 +24,18 @@ export function AccountManagement({ user }: { user: AuthenticationUser | null })
   const [currentPin, setCurrentPin] = useState("");
   const [newPin, setNewPin] = useState("");
   const [confirmPin, setConfirmPin] = useState("");
-  const reset = () => { setSession(null); setUsers([]); setPending(null); setEditing(null); setNextPage(null); setCurrentPin(""); setNewPin(""); setConfirmPin(""); };
+  const [requests, setRequests] = useState<ManagedAccessRequest[]>([]);
+  const [declining, setDeclining] = useState<{ uid: string; note: string } | null>(null);
+  const [approving, setApproving] = useState<ManagedAccessRequest | null>(null);
+  const reset = () => { setSession(null); setUsers([]); setRequests([]); setDeclining(null); setApproving(null); setPending(null); setEditing(null); setNextPage(null); setCurrentPin(""); setNewPin(""); setConfirmPin(""); };
   useEffect(() => { reset(); setOpen(false); }, [user?.uid]);
+  // "Review in Account management" from the notification bell opens this section.
+  useEffect(() => {
+    const openNow = () => { if (!takeManagementOpenRequest()) return; setOpen(true); window.setTimeout(() => document.getElementById("account-management")?.scrollIntoView({ behavior: "smooth", block: "start" }), 50); };
+    openNow();
+    window.addEventListener(OPEN_MANAGEMENT_EVENT, openNow);
+    return () => window.removeEventListener(OPEN_MANAGEMENT_EVENT, openNow);
+  }, []);
   useEffect(() => {
     if (!session) return;
     const timer = window.setTimeout(reset, Math.max(0, session.expiresAt - Date.now()));
@@ -47,6 +60,21 @@ export function AccountManagement({ user }: { user: AuthenticationUser | null })
     return () => window.clearInterval(timer);
   }, [session, email]);
   const onlineCount = users.filter(account => account.online).length;
+  const loadRequests = async (activeSession: PinSession) => {
+    try { setRequests((await adminRequest<{ requests: ManagedAccessRequest[] }>("requests", {}, activeSession.token)).requests); }
+    catch (error) { failure(error); }
+  };
+  const decide = async (action: "approve-request" | "decline-request", uid: string, note = "") => {
+    if (!session) return;
+    setBusy(true); setError(""); setNotice("");
+    try {
+      await adminRequest(action, { uid, note }, session.token);
+      setNotice(action === "approve-request" ? "Request approved. Full access is active for that account." : "Request declined.");
+      setDeclining(null); setApproving(null); requestAccessRefresh();
+      await Promise.all([loadRequests(session), load(session)]);
+    } catch (error) { failure(error); } finally { setBusy(false); }
+  };
+  const pendingRequests = requests.filter(request => request.status === "pending");
   const load = async (activeSession: PinSession, more = false) => {
     setBusy(true); setError("");
     try {
@@ -76,11 +104,29 @@ export function AccountManagement({ user }: { user: AuthenticationUser | null })
     } catch (error) { failure(error); } finally { setBusy(false); }
   };
   if (isNativeAuthentication || !isOwnerCandidate(user)) return null;
-  return <section className="settings-card account-management">
+  return <section className="settings-card account-management" id="account-management">
     <div className="section-heading"><div><p className="eyebrow">Owner security</p><h2>Account management</h2></div></div>
     {!open ? <><p>Grant or revoke account and paid access. Your 4-digit security PIN is required each time.</p><button className="primary-button" onClick={() => setOpen(true)}>Open account management</button></> : <>
       <button className="secondary-button" disabled={busy} onClick={close}>Lock and close</button>
-      {!session ? <OwnerPinForm purpose="management" onUnlocked={value => { setSession(value); void load(value); }} /> : <>
+      {!session ? <OwnerPinForm purpose="management" onUnlocked={value => { setSession(value); void load(value); void loadRequests(value); }} /> : <>
+        <h3 className="admin-requests-title">Access requests {pendingRequests.length ? `· ${pendingRequests.length} pending` : ""}</h3>
+        {!requests.length ? <p>No access requests yet.</p> : <div className="admin-requests">{requests.slice(0, 20).map(request => <article key={request.uid} className={request.status === "pending" ? "admin-request-card is-pending" : "admin-request-card"}>
+          <h3>{request.name || request.email || "Unnamed account"}<span className={`admin-request-state is-${request.status}`}>{request.status}</span></h3>
+          <p>{request.email}</p>
+          {(request.role || request.company) && <p>{[request.role, request.company].filter(Boolean).join(" · ")}</p>}
+          {request.message && <p>“{request.message}”</p>}
+          <p><small>{request.status === "pending" ? `Requested ${timeAgo(request.updatedAt ?? request.requestedAt ?? Date.now())}` : `${request.status === "approved" ? "Approved" : "Declined"} ${timeAgo(request.decidedAt ?? Date.now())}`}{request.status === "declined" && request.note ? ` · Note: ${request.note}` : ""}</small></p>
+          {request.status === "pending" && <div className="admin-request-actions">
+            <button className="primary-button" disabled={busy} onClick={() => { setApproving(request); setDeclining(null); }}>Approve full access</button>
+            <button className="secondary-button" disabled={busy} onClick={() => { setDeclining({ uid: request.uid, note: "" }); setApproving(null); }}>Decline</button>
+          </div>}
+          {approving?.uid === request.uid && <div className="admin-confirm" role="alertdialog" aria-label="Confirm approval"><p>Grant full access to <strong>{request.email || request.uid}</strong>? This is the same as "Grant paid access".</p><button className="primary-button" disabled={busy} onClick={() => void decide("approve-request", request.uid)}>Confirm approval</button><button className="secondary-button" disabled={busy} onClick={() => setApproving(null)}>Cancel</button></div>}
+          {declining?.uid === request.uid && <form className="admin-request-decline" onSubmit={event => { event.preventDefault(); void decide("decline-request", request.uid, declining.note); }}>
+            <label className="field"><span>Note to the requester (optional)</span><input maxLength={REQUEST_LIMITS.note} value={declining.note} onChange={event => setDeclining({ uid: request.uid, note: event.target.value })} /></label>
+            <div className="admin-request-actions"><button className="danger-button" disabled={busy}>Confirm decline</button><button type="button" className="secondary-button" disabled={busy} onClick={() => setDeclining(null)}>Cancel</button></div>
+          </form>}
+        </article>)}</div>}
+        <h3 className="admin-requests-title">Accounts</h3>
         <p>Unlock lasts 15 minutes. "Grant paid access" opens every calculator and online project saving for that account; "Revoke paid access" returns it to the free Piping calculator. These are manual grants, not payments or refunds.</p>
         <form className="admin-search" onSubmit={event => { event.preventDefault(); void load(session); }}><label className="field"><span>Find account by exact email</span><input type="email" value={email} onChange={event => setEmail(event.target.value)} /></label><button className="secondary-button" disabled={busy}>Search / refresh</button></form>
         {users.length ? <p className="admin-online-summary"><span className={onlineCount ? "presence-dot is-online" : "presence-dot"} aria-hidden="true" /> {onlineCount} online now · {users.length} account{users.length === 1 ? "" : "s"} listed</p> : null}

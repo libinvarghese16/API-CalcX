@@ -41,6 +41,9 @@ import type { AccountDialog } from "./account/AccountSettingsDialog.tsx";
 import { AccessGate } from "./account/AccessGate.tsx";
 import { api570WorkspacesForTier, freeTierCanAccessPage, modulesForFreeAccess } from "./account/access-policy.ts";
 import { isNativeAuthentication } from "./account/auth-config.ts";
+import { NotificationBell } from "./account/NotificationBell.tsx";
+import { AccessRequestCard } from "./account/AccessRequestCard.tsx";
+import { requestManagementOpen } from "./account/notifications.ts";
 import { authenticationProviderLabel, authenticationUserInitials } from "./account/auth-model.ts";
 import { useAuthenticationSession } from "./account/use-auth-session.ts";
 import type { AuthenticationSession } from "./account/use-auth-session.ts";
@@ -379,7 +382,7 @@ function App() {
       setPage("calculators");
       setMobileMenu(false);
       if (isGuestAccess) setGuestAccess(false);
-      else setNotice("This needs full access. Ask the account owner to grant access.");
+      else setNotice("This needs full access. Send an access request from Home or your Account page.");
       return;
     }
     setPage(target);
@@ -433,6 +436,15 @@ function App() {
   }, [mobileMenu, page]);
 
   const showPrototypeNotice = (message: string) => setNotice(message);
+  // Owner: announce new notifications (sign-ins, new accounts, access requests) while the app is open.
+  const ownerUnread = accountAccess.owner ? accountAccess.unreadNotifications : 0;
+  const previousOwnerUnread = useRef<number | null>(null);
+  useEffect(() => {
+    if (!accountAccess.owner || accountAccess.status !== "ready") { previousOwnerUnread.current = null; return; }
+    const before = previousOwnerUnread.current;
+    previousOwnerUnread.current = ownerUnread;
+    if (before !== null && ownerUnread > before) setNotice(`${ownerUnread - before} new notification${ownerUnread - before === 1 ? "" : "s"}. Open the bell to see who signed in or asked for access.`);
+  }, [ownerUnread, accountAccess.owner, accountAccess.status]);
   const openFieldHelp = (event: ReactMouseEvent<HTMLDivElement>) => {
     const target = event.target instanceof Element ? event.target.closest<HTMLButtonElement>('button[aria-label$=" help"]') : null;
     if (!target) return;
@@ -645,6 +657,7 @@ function App() {
               {syncStatus.status === "synced" || syncStatus.status === "syncing" || syncStatus.status === "connecting" ? <Cloud size={16} /> : <CloudOff size={16} />}
               <span>{syncPillLabel(syncStatus.status, freeTier)}</span>
             </button>}
+            {accountAccess.owner && !isNativeAuthentication ? <NotificationBell unread={ownerUnread} onReviewRequests={() => { navigate("account"); requestManagementOpen(); }} /> : null}
             <button
               className="icon-button"
               onClick={() => setTheme((value) => (value === "light" ? "dark" : "light"))}
@@ -851,6 +864,7 @@ function HomePage({ openCalculator, openModuleLibrary, openAllCalculatorLibrarie
   const [converterOpen, setConverterOpen] = useState(false);
   return (
     <>
+      <AccessRequestCard compact />
       <section className="hero-grid">
         <article className="hero-card">
           <div className="hero-copy">
@@ -1168,6 +1182,7 @@ function AccountPage({ projects, syncStatus, theme, preferredUnitSystem, authent
           <div className="lifetime-price"><small>Access status</small><strong>{!authentication.user ? "Not signed in" : accountAccess.status === "checking" ? "Checking…" : accountAccess.owner ? "Owner access" : accountAccess.paidAccess === true ? "Full access granted" : "Free plan · Piping only"}</strong><button onClick={() => setAccountDialog("restore-purchase")}><RotateCcw size={17} /> Restore purchase</button></div>
         </article>
 
+        <AccessRequestCard />
         <AccountManagement key={authentication.user?.uid} user={authentication.user} />
         <section className="settings-card">
           <div className="section-heading"><div><p className="eyebrow">Preferences</p><h2>Account settings</h2></div></div>

@@ -24,7 +24,7 @@ function fixture() {
   const request = (action, body = {}, sessionToken) => execute({ action, body, sessionToken, idToken: 'valid' });
   const setup = () => request('setup', { pin: '8246' });
   const unlock = (purpose = 'management') => request('unlock', { pin: '8246', purpose });
-  return { request, setup, unlock, records, accounts, calls, deleted, setUser: uid => { current = uid; }, advance: ms => { time += ms; }, expireLogin: () => { authTime -= 301; }, revoke: () => { revoked = true; } };
+  return { request, setup, unlock, records, accounts, calls, deleted, setUser: uid => { current = uid; }, advance: ms => { time += ms; }, expireLogin: () => { authTime -= 301; }, signInNow: () => { authTime = time / 1000; }, setAuthTime: seconds => { authTime = seconds; }, revoke: () => { revoked = true; }, now: () => time };
 }
 test('PIN hashing is salted and verifies without storing the PIN', async () => {
   const a = await hashPin('8246'); const b = await hashPin('8246');
@@ -54,7 +54,7 @@ test('PIN is only for account management; there is no login PIN; expired session
   const f = fixture(); await f.setup();
   await assert.rejects(f.unlock('login'), /Choose the section/);
   await assert.rejects(f.request('login-check'), /Enter your PIN/);
-  assert.deepEqual(await f.request('access'), { enabled: true, owner: true, paidAccess: null });
+  assert.deepEqual(await f.request('access'), { enabled: true, owner: true, paidAccess: null, notifications: { unread: 0 } });
   const admin = await f.unlock(); assert.equal((await f.request('users', {}, admin.token)).users.length, 2);
   assert.equal(f.records.has(`session_${admin.token}`), false);
   assert.ok(f.records.has(`session_${tokenHash(admin.token)}`));
@@ -91,7 +91,7 @@ test('user listing excludes secrets and access reflects server claims', async ()
   const f = fixture(); f.accounts.get('customer').passwordHash = 'secret'; await f.setup(); const { token } = await f.unlock();
   const list = await f.request('users', { email: 'customer@example.com' }, token);
   assert.equal(JSON.stringify(list).includes('secret'), false);
-  f.setUser('customer'); assert.deepEqual(await f.request('access'), { enabled: true, owner: false, paidAccess: null });
+  f.setUser('customer'); assert.deepEqual(await f.request('access'), { enabled: true, owner: false, paidAccess: null, request: null });
   f.accounts.get('customer').customClaims.paidAccess = false;
   assert.equal((await f.request('access')).paidAccess, false);
 });
@@ -161,4 +161,82 @@ test('users can delete their own account after a recent sign-in and typed confir
   assert.deepEqual(g.deleted, ['customer']); assert.equal(g.accounts.has('customer'), false);
   const o = fixture(); await assert.rejects(o.request('delete-self', { confirm: 'DELETE' }), /owner account cannot be deleted/);
   assert.equal(o.accounts.has(owner.uid), true);
+});
+
+test('sign-ins by other accounts notify the owner once per sign-in; the owner can read and clear them', async () => {
+  const f = fixture(); await f.setup();
+  f.setUser('customer'); await f.request('access'); await f.request('access'); f.setUser('owner-uid');
+  let feed = await f.request('notifications');
+  assert.equal(feed.unread, 1); assert.equal(feed.items.length, 1);
+  assert.equal(feed.items[0].type, 'sign-in'); assert.equal(feed.items[0].email, 'customer@example.com'); assert.equal(feed.items[0].read, false);
+  assert.equal((await f.request('access')).notifications.unread, 1);
+  // The owner's own sign-ins are not listed.
+  f.advance(60000); f.signInNow(); await f.request('access');
+  assert.equal((await f.request('notifications')).items.length, 1);
+  // A new sign-in (new auth time) by the customer is a new notice.
+  f.setUser('customer'); f.advance(60000); f.signInNow(); await f.request('access'); f.setUser('owner-uid');
+  assert.equal((await f.request('notifications')).unread, 2);
+  assert.deepEqual(await f.request('notifications-read'), { ok: true, unread: 0 });
+  feed = await f.request('notifications'); assert.equal(feed.unread, 0); assert.ok(feed.items.every(item => item.read));
+  await f.request('notifications-clear'); assert.equal((await f.request('notifications')).items.length, 0);
+  f.setUser('customer'); await assert.rejects(f.request('notifications'), /restricted to the verified owner/);
+});
+test('sessions that existed before tracking are recorded silently; new accounts are flagged as joiners', async () => {
+  const f = fixture(); await f.setup();
+  f.setUser('customer'); f.setAuthTime(f.now() / 1000 - 3600); await f.request('access'); f.setUser('owner-uid');
+  assert.equal((await f.request('notifications')).items.length, 0);
+  f.accounts.set('joiner', { uid: 'joiner', email: 'new@example.com', displayName: 'New Joiner', disabled: false, emailVerified: true, customClaims: {}, metadata: { creationTime: new Date(f.now()).toUTCString() } });
+  f.setUser('joiner'); f.signInNow(); await f.request('access'); f.setUser('owner-uid');
+  const [item] = (await f.request('notifications')).items;
+  assert.equal(item.type, 'new-account'); assert.equal(item.name, 'New Joiner');
+});
+test('free users can request access; the owner reviews with the PIN and approval grants full access', async () => {
+  const f = fixture(); await f.setup();
+  f.setUser('customer');
+  await assert.rejects(f.request('request-access', { message: 'x'.repeat(501) }), /500 characters/);
+  const sent = await f.request('request-access', { company: '  Acme\u0000 Refinery ', role: 'Inspector', message: 'Line one\r\n\r\n\r\nLine two' });
+  assert.deepEqual([sent.request.status, sent.request.company, sent.request.message], ['pending', 'Acme Refinery', 'Line one\n\nLine two']);
+  assert.equal((await f.request('access')).request.status, 'pending');
+  await assert.rejects(f.request('request-access', { message: 'again' }), /a moment ago/);
+  f.advance(10 * 60 * 1000); await f.request('request-access', { message: 'Updated' });
+  f.setUser('owner-uid');
+  const feed = await f.request('notifications');
+  assert.equal(feed.items.filter(item => item.type === 'access-request').length, 1, 'an update does not notify again');
+  await assert.rejects(f.request('requests'), /Enter your PIN/);
+  const { token } = await f.unlock();
+  const { requests } = await f.request('requests', {}, token);
+  assert.deepEqual(requests.map(r => [r.uid, r.status, r.message]), [['customer', 'pending', 'Updated']]);
+  await f.request('approve-request', { uid: 'customer' }, token);
+  assert.deepEqual(f.accounts.get('customer').customClaims, { unrelated: 'preserved', paidAccess: true });
+  f.setUser('customer');
+  const access = await f.request('access');
+  assert.equal(access.paidAccess, true); assert.equal(access.request.status, 'approved');
+  await assert.rejects(f.request('request-access', {}), /already has full access/);
+  f.setUser('owner-uid'); await assert.rejects(f.request('request-access', {}), /owner account already/);
+  assert.ok([...f.records.values()].some(r => r.action === 'approve-request' && r.status === 'completed'));
+});
+test('declined requests show the note and can be sent again after 24 hours', async () => {
+  const f = fixture(); await f.setup();
+  f.setUser('customer'); await f.request('request-access', { message: 'Please' }); f.setUser('owner-uid');
+  const { token } = await f.unlock();
+  await f.request('decline-request', { uid: 'customer', note: 'Company email needed' }, token);
+  assert.equal(f.accounts.get('customer').customClaims.paidAccess, undefined);
+  f.setUser('customer');
+  const { request } = await f.request('access');
+  assert.deepEqual([request.status, request.note], ['declined', 'Company email needed']);
+  await assert.rejects(f.request('request-access', {}), /24 hours/);
+  f.advance(24 * 60 * 60 * 1000); assert.equal((await f.request('request-access', {})).request.status, 'pending');
+  f.setUser('owner-uid'); const fresh = (await f.unlock()).token;
+  await assert.rejects(f.request('approve-request', { uid: 'nobody' }, fresh), /no longer exists/);
+  await assert.rejects(f.request('approve-request', { uid: 'owner-uid' }, fresh), /Choose a request/);
+});
+test('granting paid access closes a pending request; deleting the account removes it', async () => {
+  const f = fixture(); await f.setup();
+  f.setUser('customer'); await f.request('request-access', {}); f.setUser('owner-uid');
+  const { token } = await f.unlock();
+  await f.request('grant-paid', { uid: 'customer' }, token);
+  assert.equal((await f.request('requests', {}, token)).requests[0].status, 'approved');
+  await f.request('delete-account', { uid: 'customer' }, token);
+  assert.deepEqual((await f.request('requests', {}, token)).requests, []);
+  assert.equal(f.records.has('request_customer'), false);
 });
