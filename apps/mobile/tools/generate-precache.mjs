@@ -6,6 +6,9 @@ const toolDirectory = dirname(fileURLToPath(import.meta.url));
 const appDirectory = resolve(toolDirectory, "..");
 const distDirectory = resolve(appDirectory, "dist");
 const excluded = new Set(["precache-manifest.js", "sw.js"]);
+// Large reference data is cached on first use by the service worker instead of at install:
+// code-database clause files and figure images, and the code-tables data file.
+const lazyPrefixes = ["reference/codedb/codes/", "reference/codedb/img/", "reference/codetables/data.json"];
 
 async function collectFiles(directory) {
   const entries = await readdir(directory, { withFileTypes: true });
@@ -13,7 +16,10 @@ async function collectFiles(directory) {
   for (const entry of entries) {
     const absolute = join(directory, entry.name);
     if (entry.isDirectory()) files.push(...await collectFiles(absolute));
-    else if (!excluded.has(relative(distDirectory, absolute).split(sep).join("/"))) files.push(absolute);
+    else {
+      const path = relative(distDirectory, absolute).split(sep).join("/");
+      if (!excluded.has(path) && !lazyPrefixes.some((prefix) => path.startsWith(prefix))) files.push(absolute);
+    }
   }
   return files;
 }

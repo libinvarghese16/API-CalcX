@@ -21,7 +21,9 @@ self.addEventListener("fetch", (event) => {
   const url = new URL(request.url);
   if (url.origin !== self.location.origin || url.pathname.startsWith("/api/")) return;
 
-  if (request.mode === "navigate") {
+  // Only top-level navigations use the app-shell route. Reference modules open in frames and are
+  // cached under their own address, so they never replace the cached app shell.
+  if (request.mode === "navigate" && request.destination !== "iframe") {
     event.respondWith(
       fetch(request)
         .then((response) => {

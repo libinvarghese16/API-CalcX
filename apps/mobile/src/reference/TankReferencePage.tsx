@@ -2,12 +2,17 @@ import { lazy, Suspense, useMemo, useState } from "react";
 import { tankData } from "./tank-data.ts";
 import "./reference.css";
 import { considerationDetails, generalConsiderations, relatedStandards, sourceImages } from "./reference-details.ts";
+import { ReferenceModuleFrame } from "./ReferenceModuleFrame.tsx";
+import { categoryById, codeDatabaseUrl, codeTablesUrl, referenceCategories, referenceViews, type ReferenceCategoryId, type ReferenceView } from "./reference-sections.ts";
 const Api653Library = lazy(() => import("./Api653Library.tsx"));
 type Ref = {code:string;clause:string;pdfPage:number;printedPage:string;title:string;consideration:string;repair:string};
 const references: Record<string,Ref> = tankData.references;
 export function TankReferencePage() {
- const [category,setCategory]=useState('Tank');
- const [referenceMode,setReferenceMode]=useState('parts');
+ const [category,setCategory]=useState<ReferenceCategoryId>('Tank');
+ const [views,setViews]=useState<Record<ReferenceCategoryId,ReferenceView>>({'Tank':'parts','Piping':'code','Pressure Vessels':'code'});
+ const [codeSource,setCodeSource]=useState<'database'|'extracts'>('database');
+ const cat=categoryById(category); const view=views[category];
+ const setView=(v:ReferenceView)=>setViews(current=>({...current,[category]:v}));
  const [search,setSearch]=useState(''); const [group,setGroup]=useState('');
  const [partId,setPartId]=useState('chime'); const [selected,setSelected]=useState<string[]>([]);
  const parts=useMemo(()=>tankData.parts.filter(p=>(!group||p.group===group)&&`${p.name} ${p.group} ${p.detail}`.toLowerCase().includes(search.toLowerCase())),[search,group]);
@@ -16,10 +21,15 @@ export function TankReferencePage() {
  const chosen=candidates.filter(m=>selected.includes(m.id));
  const cards=[...new Set([...(part?.references||[]),...(chosen.some(m=>m.id==='settlement')?['settlement']:[]),...(chosen.some(m=>m.id==='cracks')?['weldRepair']:[]),'approval','hydro'])];
  const figures=sourceImages.filter(image=>image.keys.some(key=>cards.includes(key)));
- return <div className="page-wrap tank-reference"><section className="page-heading"><div><p className="eyebrow">Equipment integrity</p><h1>Reference</h1><p>Tank parts, damage mechanisms and repair considerations.</p></div></section>
- <div className="reference-categories" aria-label="Reference category">{['Tank','Piping','Pressure Vessels'].map(c=><button key={c} type="button" aria-pressed={category===c} onClick={()=>setCategory(c)}>{c}</button>)}</div>
- {category==='Tank'&&<div className="reference-categories" aria-label="Tank reference view"><button type="button" aria-pressed={referenceMode==='parts'} onClick={()=>setReferenceMode('parts')}>Tank parts and damage</button><button type="button" aria-pressed={referenceMode==='code'} onClick={()=>setReferenceMode('code')}>API 653 clauses and annexes</button></div>}
- {category!=='Tank'?<section className="reference-card"><h2>{category}</h2><p>Reference content will be added when the applicable standards are supplied.</p></section>:referenceMode==='code'?<Suspense fallback={<section className="reference-card" role="status">Loading API 653 reference…</section>}><Api653Library/></Suspense>:<>
+ return <div className="page-wrap tank-reference"><section className="page-heading"><div><p className="eyebrow">Equipment integrity</p><h1>Reference</h1><p>Parts and damage, code clauses and annexes, and code tables for tanks, piping and pressure vessels.</p></div></section>
+ <div className="reference-categories" aria-label="Reference category">{referenceCategories.map(c=><button key={c.id} type="button" aria-pressed={category===c.id} onClick={()=>setCategory(c.id)}>{c.id}</button>)}</div>
+ <div className="reference-categories reference-views" aria-label={`${category} reference view`}>{referenceViews.map(v=><button key={v.id} type="button" aria-pressed={view===v.id} onClick={()=>setView(v.id)}>{v.label(cat)}</button>)}</div>
+ {view==='code'?<>
+  {category==='Tank'&&<div className="reference-subviews" role="group" aria-label="API 653 clauses and annexes source"><button type="button" aria-pressed={codeSource==='database'} onClick={()=>setCodeSource('database')}>Code database</button><button type="button" aria-pressed={codeSource==='extracts'} onClick={()=>setCodeSource('extracts')}>API 653 source extracts</button></div>}
+  {category==='Tank'&&codeSource==='extracts'?<Suspense fallback={<section className="reference-card" role="status">Loading API 653 reference…</section>}><Api653Library/></Suspense>
+   :<ReferenceModuleFrame key={`codedb-${cat.app}`} moduleKey={`codedb-${cat.app}`} title={`API ${cat.app} code database`} buildSrc={theme=>codeDatabaseUrl(cat.app,theme)}/>}
+ </>:view==='tables'?<ReferenceModuleFrame key={`codetables-${cat.id}`} moduleKey={`codetables-${cat.id}`} title="Code tables" buildSrc={theme=>codeTablesUrl(cat.tablesCode,theme)}/>
+ :!cat.partsReady?<section className="reference-card reference-placeholder" aria-label={cat.partsLabel}><p className="eyebrow">Coming next</p><h2>{cat.partsLabel}</h2><p>This space is reserved for {category==='Piping'?'piping':'pressure-vessel'} parts, damage mechanisms and repair considerations, laid out like the tank reference. Until they are added, use the {cat.codeLabel} and Code tables tabs.</p><div className="reference-placeholder-grid" aria-hidden="true"><span>Parts</span><span>Damage mechanisms</span><span>Repair considerations</span></div></section>:<>
  <details className="reference-card"><summary>Source editions and how to use this reference</summary><p>{tankData.sources['650'].title}.</p><p>{tankData.sources['653'].title}.</p><p>Original summaries of the supplied editions, with selected source-page screenshots. Related references include API RP 651 (5th edition, 2024) and API RP 652 (6th edition, 2025). Consult the complete clauses, figures, notes and exceptions in your licensed standards before applying a repair. API 571 identifiers are screening cross-references, not independently verified against a supplied API 571 edition. Multiple selections do not diagnose multiple mechanisms.</p></details>
  <div className="reference-layout"><section className="reference-card reference-controls">
  <label>Search tank parts<input type="search" value={search} onChange={e=>{setSearch(e.target.value);setSelected([]);}} placeholder="Chime, column, sump, weld…"/></label>
