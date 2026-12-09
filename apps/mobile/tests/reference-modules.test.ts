@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {existsSync, readFileSync} from 'node:fs';
-import {categoryById, codeDatabaseUrl, codeTablesUrl, frameBleed, referenceCategories, referenceViews} from '../src/reference/reference-sections.ts';
+import {categoryById, codeDatabaseUrl, codeTablesUrl, frameBleed, referenceCategories, referenceTabs, referenceViews} from '../src/reference/reference-sections.ts';
 
 const pub = (path: string) => new URL(`../public/reference/${path}`, import.meta.url);
 const readJson = <T>(path: string): T => JSON.parse(readFileSync(pub(path), 'utf8')) as T;
@@ -10,9 +10,10 @@ type Block = {t: string; h?: string; f?: string; img?: string; parts?: string[]}
 type CodeFile = {code: string; nodes: {id: string; code: string; blocks: Block[]}[]; figures: {id: string; code: string; imgs: string[]; node: string | null}[]; defs: {node: string}[]; dims: Record<string, [number, number]>};
 type Manifest = {codes: {id: string; name: string; apps: string[]}[]; apps: Record<string, string[]>; xref: Record<string, string>};
 
-test('reference page offers parts, clauses and code tables for each equipment type', () => {
+test('reference page: parts and clauses per equipment type, code tables as a shared tab', () => {
+ assert.deepEqual(referenceTabs, ['Tank', 'Piping', 'Pressure Vessels', 'Code tables']);
  assert.deepEqual(referenceCategories.map(c => [c.id, c.app]), [['Tank', '653'], ['Piping', '570'], ['Pressure Vessels', '510']]);
- assert.deepEqual(referenceViews.map(v => v.id), ['parts', 'code', 'tables']);
+ assert.deepEqual(referenceViews.map(v => v.id), ['parts', 'code']);
  assert.equal(categoryById('Tank').partsReady, true);
  assert.equal(categoryById('Piping').partsReady, false);
  assert.equal(categoryById('Pressure Vessels').partsReady, false);
@@ -90,6 +91,7 @@ test('embedded modules use the app design and a phone-friendly Rows layout for p
  }
  const tables = readFileSync(pub('codetables/index.html'), 'utf8');
  assert.match(tables, /sheet-rows\.js/);
+ assert.match(tables, /#tab-search,body\.embed #tab-verify/, 'Search all and Verification are not offered in the app');
  const rows = readFileSync(pub('codetables/sheet-rows.js'), 'utf8');
  assert.match(rows, /const gridRender = renderSheet;/);
  assert.match(rows, /max-width: 760px/);

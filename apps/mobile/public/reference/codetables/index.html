@@ -151,6 +151,8 @@ body.embed .field select,body.embed .field input{max-width:100%;min-width:0;widt
 .ct-veil{position:fixed;inset:0;z-index:300;display:grid;place-items:center;background:var(--bg);color:var(--text-soft);font:13px Inter,system-ui,sans-serif}
 
 /* ===== ApicalCX app design (Reference tab) applied to the embedded Code tables ===== */
+/* in the app only Lookup and Tables are offered */
+body.embed #tab-search,body.embed #tab-verify,body.embed #view-search,body.embed #view-verify{display:none!important}
 :root{--text-faint:#8793a6;--shadow:0 20px 55px rgba(12,30,64,.08);--shadow-small:0 8px 24px rgba(12,30,64,.06);--radius-lg:18px;--radius-md:13px;--bleed:22px}
 :root[data-theme=dark]{--text-faint:#74819a;--shadow:0 24px 70px rgba(0,0,0,.22);--shadow-small:0 10px 30px rgba(0,0,0,.16)}
 html,body{font-size:15px;line-height:1.5}
